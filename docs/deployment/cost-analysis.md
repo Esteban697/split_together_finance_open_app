@@ -23,7 +23,11 @@ in November 2026; verify the linked pricing pages before making commitments.
 | Workload Identity Federation | No charge | Deploys only | €0 |
 | GitHub Actions | Public repository minutes | CI and manual deploys | €0 |
 
-Expected total: **€0.00/month**, assuming the free-tier allowances are not exhausted.
+Expected total: **€0.00/month**, assuming the free-tier allowances are not exhausted. The one
+plausible non-zero line is a few cents of Cloud Run network egress from `europe-west1`, which
+is outside the North America egress free allowance; API responses are small and private-group
+volume should keep it under €1. Treat €0.00 as the target, not a hard cap; the budget alerts
+make any drift visible.
 
 The Artifact Registry repository is configured with an explicit cleanup policy in
 [`infra/artifact-cleanup-policy.json`](../../infra/artifact-cleanup-policy.json): keep the five
