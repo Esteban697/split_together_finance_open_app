@@ -4,7 +4,17 @@
 
 A self-hosted, mobile-first shared-expense app for trips, households, couples and friend groups — with flexible splitting, deterministic balances and **no payment processing**.
 
-> **Status: M4 — balances and settlements.** The API covers profiles, groups, invitations, all five split methods, reusable presets, net balances, settlement suggestions and settlement history. The web app is still a shell; the full UI arrives in M5.
+> **Status: M5 — web experience.** SplitTogether now ships a complete mobile-first React PWA: sign-in, dashboard, group tabs, expense entry with live preview for all five split methods, balances, settlement recording, invite links, activity and profile. Telegram (M6–M7) and production deployment (M8) remain.
+
+## Screenshots
+
+| Home (mobile) | Group expenses (mobile) | Balances (mobile) |
+| --- | --- | --- |
+| <img src="docs/screenshots/home-mobile.png" width="240" alt="Home dashboard on a phone" /> | <img src="docs/screenshots/expenses-mobile.png" width="240" alt="Group expenses on a phone" /> | <img src="docs/screenshots/balances-mobile.png" width="240" alt="Balances and settlement suggestions on a phone" /> |
+
+| Expense entry (desktop) | Balances (desktop) |
+| --- | --- |
+| <img src="docs/screenshots/expense-form-desktop.png" width="560" alt="Expense form with live split preview on desktop" /> | <img src="docs/screenshots/balances-desktop.png" width="560" alt="Group balances on desktop" /> |
 
 ## Why
 
@@ -40,6 +50,9 @@ docker compose up --build
 
 The API runs pending migrations on start. The compose file uses **development-only** database and JWT credentials. Never reuse them anywhere real.
 
+Open <http://localhost:8080>. Without Supabase configuration, the web app uses
+**development sign-in**: mint a token below and paste it into the sign-in screen.
+
 ### Try the API locally
 
 Mint a development token (this prints a JWT for the local dev secret):
@@ -73,6 +86,20 @@ Every response uses the envelope `{"data": ..., "meta": {"request_id": ...}}`; e
   `backend/scripts/mint_dev_token.py` to create them.
 - The backend verifies signature, issuer, audience and expiry, then provisions the local
   profile on first request. Clients never send user ids in mutation bodies.
+
+## Web app
+
+- Mobile-first SPA with a persistent bottom navigation and a responsive desktop layout.
+- Pages: sign-in, home dashboard, groups, group detail with Expenses / Balances / Members /
+  Settings tabs, expense entry and edit with live server-side preview, expense detail,
+  invite acceptance, activity and profile.
+- **Auth modes:** if `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` are present at build time,
+  the app uses Supabase email/password auth. Otherwise it shows a development-token form
+  (tokens come from `backend/scripts/mint_dev_token.py`).
+- The PWA manifest and icons are included (`public/manifest.webmanifest`); offline caching
+  via a service worker is not implemented yet.
+- UI decisions: no global state library or data-fetching framework — a small typed API client
+  and `useAsync` hook keep the bundle lean. Money is always rendered from integer minor units.
 
 ## API (v1)
 
@@ -175,6 +202,11 @@ cd frontend && npm run lint && npm run build
 Tests use an in-memory SQLite database and mint their own HS256 tokens; they do not need
 Postgres or Supabase. Split and balance math have Hypothesis property tests in addition to
 the API integration suite. Migrations are verified against Postgres through Docker Compose.
+
+The web app was exercised with a Playwright/Edge smoke flow at mobile (390×844) and desktop
+(1280×900) sizes: sign-in, group creation, invite acceptance, expense creation with preview,
+balances, settlement recording and history. Screenshots are in
+[`docs/screenshots`](docs/screenshots). No automated UI test suite is committed yet.
 
 ## Repository layout
 

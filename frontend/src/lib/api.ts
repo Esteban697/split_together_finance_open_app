@@ -1,0 +1,232 @@
+import type {
+  Expense,
+  ExpensePage,
+  ExpensePreview,
+  ExpenseWrite,
+  Group,
+  GroupBalances,
+  GroupCreate,
+  GroupUpdate,
+  InvitationAccepted,
+  InvitationCreated,
+  InvitationRevoked,
+  Me,
+  MeUpdate,
+  Member,
+  Settlement,
+  SettlementCreate,
+  SettlementPage,
+  SettlementSuggestions,
+} from './types'
+
+const API_BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? '/api/v1'
+
+export class ApiError extends Error {
+  readonly status: number
+  readonly code: string
+  readonly details: Array<Record<string, unknown>>
+
+  constructor(
+    status: number,
+    code: string,
+    message: string,
+    details: Array<Record<string, unknown>>,
+  ) {
+    super(message)
+    this.name = 'ApiError'
+    this.status = status
+    this.code = code
+    this.details = details
+  }
+}
+
+interface ErrorEnvelope {
+  error?: {
+    code?: string
+    message?: string
+    details?: Array<Record<string, unknown>>
+  }
+}
+
+interface RequestOptions {
+  token?: string
+  method?: string
+  body?: unknown
+  headers?: Record<string, string>
+}
+
+async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  const headers: Record<string, string> = {}
+  if (options.body !== undefined) {
+    headers['Content-Type'] = 'application/json'
+  }
+  if (options.token) {
+    headers.Authorization = `Bearer ${options.token}`
+  }
+  Object.assign(headers, options.headers)
+
+  const response = await fetch(`${API_BASE}${path}`, {
+    method: options.method ?? 'GET',
+    headers,
+    body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+  })
+
+  const payload = (await response.json().catch(() => null)) as
+    | { data?: T }
+    | ErrorEnvelope
+    | null
+
+  if (!response.ok) {
+    const error = (payload as ErrorEnvelope | null)?.error
+    throw new ApiError(
+      response.status,
+      error?.code ?? 'HTTP_ERROR',
+      error?.message ?? `Request failed with status ${response.status}.`,
+      error?.details ?? [],
+    )
+  }
+
+  if (payload === null || !('data' in payload)) {
+    throw new ApiError(502, 'INVALID_RESPONSE', 'The API returned an unexpected response.', [])
+  }
+  return payload.data as T
+}
+
+function queryString(params: Record<string, string | number | null | undefined>): string {
+  const search = new URLSearchParams()
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== null && value !== undefined && value !== '') {
+      search.set(key, String(value))
+    }
+  }
+  const encoded = search.toString()
+  return encoded ? `?${encoded}` : ''
+}
+
+export interface ExpenseListParams {
+  limit?: number
+  cursor?: string | null
+  category?: string
+  from_date?: string
+  to_date?: string
+  q?: string
+  payer_id?: string
+  participant_id?: string
+}
+
+export const api = {
+  getMe: (token: string) => request<Me>('/me', { token }),
+
+  updateMe: (token: string, body: MeUpdate) =>
+    request<Me>('/me', { token, method: 'PATCH', body }),
+
+  listGroups: (token: string, includeArchived = false) =>
+    request<Group[]>(`/groups${includeArchived ? '?include_archived=true' : ''}`, { token }),
+
+  createGroup: (token: string, body: GroupCreate) =>
+    request<Group>('/groups', { token, method: 'POST', body }),
+
+  getGroup: (token: string, groupId: string) =>
+    request<Group>(`/groups/${groupId}`, { token }),
+
+  updateGroup: (token: string, groupId: string, body: GroupUpdate) =>
+    request<Group>(`/groups/${groupId}`, { token, method: 'PATCH', body }),
+
+  archiveGroup: (token: string, groupId: string) =>
+    request<Group>(`/groups/${groupId}/archive`, { token, method: 'POST' }),
+
+  listMembers: (token: string, groupId: string) =>
+    request<Member[]>(`/groups/${groupId}/members`, { token }),
+
+  removeMember: (token: string, groupId: string, userId: string) =>
+    request<Member>(`/groups/${groupId}/members/${userId}`, {
+      token,
+      method: 'DELETE',
+    }),
+
+  createInvitation: (token: string, groupId: string) =>
+    request<InvitationCreated>(`/groups/${groupId}/invitations`, {
+      token,
+      method: 'POST',
+      body: {},
+    }),
+
+  revokeInvitation: (token: string, groupId: string, invitationId: string) =>
+    request<InvitationRevoked>(`/groups/${groupId}/invitations/${invitationId}`, {
+      token,
+      method: 'DELETE',
+    }),
+
+  acceptInvitation: (token: string, invitationToken: string) =>
+    request<InvitationAccepted>(`/invitations/${invitationToken}/accept`, {
+      token,
+      method: 'POST',
+    }),
+
+  listExpenses: (token: string, groupId: string, params: ExpenseListParams = {}) =>
+    request<ExpensePage>(`/groups/${groupId}/expenses${queryString({ ...params })}`, {
+      token,
+    }),
+
+  previewExpense: (token: string, groupId: string, body: ExpenseWrite) =>
+    request<ExpensePreview>(`/groups/${groupId}/expenses/preview`, {
+      token,
+      method: 'POST',
+      body,
+    }),
+
+  createExpense: (
+    token: string,
+    groupId: string,
+    body: ExpenseWrite,
+    idempotencyKey?: string,
+  ) =>
+    request<Expense>(`/groups/${groupId}/expenses`, {
+      token,
+      method: 'POST',
+      body,
+      headers: idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined,
+    }),
+
+  getExpense: (token: string, expenseId: string) =>
+    request<Expense>(`/expenses/${expenseId}`, { token }),
+
+  updateExpense: (token: string, expenseId: string, body: ExpenseWrite) =>
+    request<Expense>(`/expenses/${expenseId}`, { token, method: 'PATCH', body }),
+
+  deleteExpense: (token: string, expenseId: string) =>
+    request<Expense>(`/expenses/${expenseId}`, { token, method: 'DELETE' }),
+
+  getBalances: (token: string, groupId: string) =>
+    request<GroupBalances>(`/groups/${groupId}/balances`, { token }),
+
+  getSettlementSuggestions: (token: string, groupId: string) =>
+    request<SettlementSuggestions>(`/groups/${groupId}/settlements/suggestions`, {
+      token,
+    }),
+
+  listSettlements: (token: string, groupId: string, limit = 25, cursor?: string | null) =>
+    request<SettlementPage>(
+      `/groups/${groupId}/settlements${queryString({ limit, cursor })}`,
+      { token },
+    ),
+
+  createSettlement: (token: string, groupId: string, body: SettlementCreate) =>
+    request<Settlement>(`/groups/${groupId}/settlements`, {
+      token,
+      method: 'POST',
+      body,
+    }),
+}
+
+export function errorMessage(error: unknown): string {
+  if (error instanceof ApiError) {
+    const first = error.details[0]
+    const reason = typeof first?.reason === 'string' ? first.reason : null
+    return reason ? `${error.message} (${reason})` : error.message
+  }
+  if (error instanceof Error) {
+    return error.message
+  }
+  return 'Something went wrong.'
+}

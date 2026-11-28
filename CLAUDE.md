@@ -30,6 +30,32 @@ app/api/v1/    thin HTTP routers
 app/core/      settings, error types, response envelope
 ```
 
+Frontend modules:
+
+```
+src/auth/       AuthProvider and context (Supabase password auth or dev-token sign-in)
+src/lib/        typed API client, shared types, money/date formatting, useAsync/useGroups
+src/components/ AppShell, UI primitives, group cards/dialogs, expense row, icons
+src/pages/      route screens; group tabs live in src/pages/group/
+```
+
+Frontend conventions:
+
+- Routes: `/`, `/groups`, `/groups/:id` (tab query), expense new/detail/edit, `/invite/:token`,
+  `/activity`, `/profile`. Auth-protected routes render the sign-in page until a token works.
+- All API calls go through `src/lib/api.ts`; pages never call `fetch` directly. It unwraps the
+  success envelope and raises `ApiError` with status/code/details; show messages through
+  `errorMessage`.
+- Expense previews must use the API preview endpoint — never reimplement split math in the UI.
+  Money inputs parse to minor units using the currency's fraction digits.
+- Auth: Supabase when `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` are set at build time;
+  otherwise development-token sign-in stores the token in localStorage. Never ship a JWT
+  secret in the frontend.
+- Styling uses Tailwind theme tokens (`night`, `mint`) and the primitives in
+  `src/components/ui.tsx`; keep layouts responsive down to 360px.
+- The PWA manifest and icons exist; offline caching/service worker is deferred.
+- Split presets have an API but no UI yet.
+
 ## Commands
 
 Backend (run inside `backend/`):

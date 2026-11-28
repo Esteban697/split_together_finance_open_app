@@ -1,0 +1,201 @@
+export type Role = 'member' | 'admin'
+export type MemberStatus = 'invited' | 'active' | 'removed'
+export type SplitMethod = 'equal' | 'exact' | 'percentage' | 'weighted' | 'itemized'
+
+export interface Me {
+  id: string
+  email: string | null
+  display_name: string
+  default_currency: string
+  created_at: string
+}
+
+export interface MeUpdate {
+  display_name?: string
+  default_currency?: string
+}
+
+export interface Group {
+  id: string
+  name: string
+  description: string | null
+  currency: string
+  icon: string | null
+  created_by: string
+  created_at: string
+  archived_at: string | null
+  my_role: Role
+  member_count: number
+}
+
+export interface GroupCreate {
+  name: string
+  description?: string | null
+  currency: string
+  icon?: string | null
+}
+
+export interface GroupUpdate {
+  name?: string
+  description?: string | null
+  currency?: string
+  icon?: string | null
+}
+
+export interface Member {
+  user_id: string
+  display_name: string
+  role: Role
+  status: MemberStatus
+  joined_at: string
+}
+
+export interface MemberBalance {
+  user_id: string
+  display_name: string
+  status: MemberStatus
+  net_minor: number
+}
+
+export interface GroupBalances {
+  group_id: string
+  currency: string
+  members: MemberBalance[]
+  total_minor: number
+}
+
+export interface SettlementSuggestion {
+  from_user_id: string
+  from_display_name: string
+  to_user_id: string
+  to_display_name: string
+  amount_minor: number
+}
+
+export interface SettlementSuggestions {
+  group_id: string
+  currency: string
+  suggestions: SettlementSuggestion[]
+  total_minor: number
+}
+
+export interface Settlement {
+  id: string
+  group_id: string
+  from_user_id: string
+  from_display_name: string
+  to_user_id: string
+  to_display_name: string
+  amount_minor: number
+  currency: string
+  settlement_date: string
+  notes: string | null
+  created_by: string
+  created_at: string
+}
+
+export interface SettlementPage {
+  items: Settlement[]
+  next_cursor: string | null
+}
+
+export interface SettlementCreate {
+  from_user_id: string
+  to_user_id: string
+  amount_minor: number
+  settlement_date?: string
+  notes?: string | null
+}
+
+export interface Allocation {
+  user_id: string
+  amount_minor: number
+}
+
+export interface Expense {
+  id: string
+  group_id: string
+  description: string
+  amount_minor: number
+  currency: string
+  category: string
+  expense_date: string
+  notes: string | null
+  split_method: SplitMethod
+  created_by: string
+  created_at: string
+  updated_at: string
+  deleted_at: string | null
+  payer_allocations: Allocation[]
+  allocations: Allocation[]
+}
+
+export interface ExpensePage {
+  items: Expense[]
+  next_cursor: string | null
+}
+
+export interface ExpensePreview {
+  valid: boolean
+  expense: {
+    description: string
+    amount_minor: number
+    currency: string
+    category: string
+    expense_date: string
+  }
+  payer_allocations: Allocation[]
+  allocations: Allocation[]
+  validation: {
+    total_shares_minor: number
+    remaining_minor: number
+  }
+  warnings: string[]
+}
+
+export type SplitInput =
+  | { method: 'equal'; participant_user_ids: string[] }
+  | { method: 'exact'; allocations: Allocation[] }
+  | {
+      method: 'percentage'
+      allocations: Array<{ user_id: string; basis_points: number }>
+    }
+  | { method: 'weighted'; allocations: Array<{ user_id: string; weight: number }> }
+  | {
+      method: 'itemized'
+      items: Array<{
+        description: string
+        amount_minor: number
+        participant_user_ids: string[]
+      }>
+    }
+
+export interface ExpenseWrite {
+  description: string
+  amount_minor: number
+  currency: string
+  category: string
+  expense_date?: string
+  payer_allocations: Allocation[]
+  split: SplitInput
+  notes?: string | null
+}
+
+export interface InvitationCreated {
+  id: string
+  group_id: string
+  token: string
+  expires_at: string
+  accept_path: string
+}
+
+export interface InvitationRevoked {
+  id: string
+  group_id: string
+  revoked_at: string
+}
+
+export interface InvitationAccepted {
+  group: Group
+  member: Member
+}
