@@ -22,7 +22,8 @@ Backend modules:
 ```
 app/auth/      token verification, current-user dependency
 app/domain/    framework-independent split math and domain constants
-app/models/    SQLAlchemy models (users, groups, invitations, expenses, allocations, presets)
+app/models/    SQLAlchemy models (users, groups, invitations, expenses, allocations,
+               presets, settlements)
 app/schemas/   Pydantic request/response models (camel-free snake_case)
 app/services/  application services; all authorization and state changes live here
 app/api/v1/    thin HTTP routers
@@ -85,6 +86,17 @@ Full stack: `docker compose up --build` (web on :8080, API on :8000). The API co
 - Split presets store a validated split config as JSON, are group-visible, and have unique
   names per group. Any member may create one; only the creator or a group admin may delete
   it; archived groups are read-only.
+- Balances live in `services/balances.py`: a signed union of payer (+), share (−), settlement
+  sent (+), settlement received (−). This is the economically correct direction — the
+  specification's literal settlement signs invert them and would double-count debt. Net
+  balances must sum to zero; removed members with a non-zero balance stay visible and can be
+  settled.
+- Settlement suggestions live in `app/domain/balances.py`: deterministic greedy pairing,
+  largest debt/credit first, UUID tie-break. Suggestions are advisory and never persist
+  anything.
+- Recorded settlements must involve historical group members (active or removed), be
+  positive, and not exceed the payer's outstanding debt or the recipient's outstanding
+  credit. Overpayment override is not implemented.
 - Expense currency must match the group currency; changing the group currency is refused once
   any expense exists (`409 GROUP_CURRENCY_LOCKED`).
 - Expense creation accepts an optional `Idempotency-Key` UUID header; a replay returns the

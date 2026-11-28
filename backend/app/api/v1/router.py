@@ -1,6 +1,6 @@
 from fastapi import APIRouter
 
-from app.api.v1 import expenses, groups, invitations, me, presets
+from app.api.v1 import expenses, groups, invitations, me, presets, settlements
 from app.core.config import get_settings
 
 router = APIRouter()
@@ -17,4 +17,5 @@ router.include_router(me.router)
 router.include_router(groups.router)
 router.include_router(expenses.router)
 router.include_router(presets.router)
+router.include_router(settlements.router)
 router.include_router(invitations.router)

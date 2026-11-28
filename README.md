@@ -4,7 +4,7 @@
 
 A self-hosted, mobile-first shared-expense app for trips, households, couples and friend groups — with flexible splitting, deterministic balances and **no payment processing**.
 
-> **Status: M3 — advanced splitting engine.** The API covers profiles, groups, invitations, expenses with all five split methods, preview, idempotent creation, filters, soft delete and reusable split presets. The web app is still a shell; the full UI arrives in M5.
+> **Status: M4 — balances and settlements.** The API covers profiles, groups, invitations, all five split methods, reusable presets, net balances, settlement suggestions and settlement history. The web app is still a shell; the full UI arrives in M5.
 
 ## Why
 
@@ -15,7 +15,7 @@ SplitTogether replaces the daily-use essentials of Splitwise for a small circle 
 - Groups, members, invitations, roles and archived groups
 - Expenses with equal, exact, percentage, weighted and itemized splits, live preview, categories, notes and soft delete
 - Reusable split presets per group
-- Deterministic balances and suggested settlements
+- Deterministic balances, greedy settlement suggestions and settlement history
 - A stable JSON API shared by the web app and an optional Telegram assistant
 - Self-hosted and low-cost: containerised API + web, managed Postgres
 
@@ -92,6 +92,9 @@ Every response uses the envelope `{"data": ..., "meta": {"request_id": ...}}`; e
 | GET / PATCH / DELETE | `/api/v1/expenses/{expense_id}` | Member / Creator or admin |
 | GET / POST | `/api/v1/groups/{group_id}/split-presets` | Member |
 | DELETE | `/api/v1/groups/{group_id}/split-presets/{preset_id}` | Creator or admin |
+| GET | `/api/v1/groups/{group_id}/balances` | Member |
+| GET | `/api/v1/groups/{group_id}/settlements/suggestions` | Member |
+| GET / POST | `/api/v1/groups/{group_id}/settlements` | Member |
 
 Invite tokens are opaque, single-use, stored only as SHA-256 hashes and expire after 7 days
 (configurable up to `INVITATION_MAX_EXPIRY_DAYS`). Non-members receive `404` for group
@@ -124,6 +127,22 @@ membership and keeps the historical row.
 - Expense lists use cursor pagination (`limit`, `cursor`) with filters for category, date
   range, description text, payer and participant.
 
+## Balances and settlements
+
+- Net balance = paid − shares + settlements sent − settlements received. Positive means the
+  group owes the member. Sending a settlement reduces the sender's debt; receiving one
+  reduces the recipient's credit. (The specification's prose lists the opposite settlement
+  signs, which would double-count debt; SplitTogether uses the economically correct
+  direction.)
+- Balances always sum to zero. Soft-deleted expenses are excluded. Removed members with a
+  non-zero balance remain visible as `removed` and can still be settled.
+- Suggestions use a deterministic greedy algorithm — largest debt and largest credit first,
+  ties broken by UUID — and are advisory only. They never move money.
+- Recording a settlement requires both users to have a membership row (active or removed), a
+  positive amount, and it cannot exceed either party's outstanding debt or credit.
+  Settlement records describe transfers made outside the app.
+- Settlement history is cursor-paginated, newest first.
+
 ## Local development (without Docker)
 
 Backend:
@@ -154,7 +173,7 @@ cd frontend && npm run lint && npm run build
 ```
 
 Tests use an in-memory SQLite database and mint their own HS256 tokens; they do not need
-Postgres or Supabase. All five split methods have Hypothesis property tests in addition to
+Postgres or Supabase. Split and balance math have Hypothesis property tests in addition to
 the API integration suite. Migrations are verified against Postgres through Docker Compose.
 
 ## Repository layout

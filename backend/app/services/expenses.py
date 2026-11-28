@@ -1,7 +1,5 @@
-import base64
-import binascii
 from collections.abc import Sequence
-from datetime import date, datetime
+from datetime import date
 from uuid import UUID
 
 from sqlalchemy import and_, or_, select
@@ -13,6 +11,7 @@ from app.core.errors import (
     NotFoundError,
     ValidationAppError,
 )
+from app.core.pagination import decode_cursor, encode_cursor
 from app.db.base import utcnow
 from app.domain.expenses import EXPENSE_CATEGORIES
 from app.domain.splits import (
@@ -426,23 +425,6 @@ def delete_expense(session: Session, expense_id: UUID, user: User) -> ExpenseRea
     return _to_expense_read(expense)
 
 
-def _encode_cursor(expense: Expense) -> str:
-    raw = f"{expense.created_at.isoformat()}|{expense.id}"
-    return base64.urlsafe_b64encode(raw.encode("utf-8")).decode("ascii")
-
-
-def _decode_cursor(cursor: str) -> tuple[datetime, UUID]:
-    try:
-        raw = base64.urlsafe_b64decode(cursor.encode("ascii")).decode("utf-8")
-        timestamp, expense_id = raw.rsplit("|", 1)
-        return datetime.fromisoformat(timestamp), UUID(expense_id)
-    except (ValueError, binascii.Error, UnicodeError) as exc:
-        raise ValidationAppError(
-            "Invalid pagination cursor.",
-            details=[{"field": "cursor", "reason": "invalid"}],
-        ) from exc
-
-
 def list_expenses(
     session: Session,
     group_id: UUID,
@@ -484,7 +466,7 @@ def list_expenses(
         )
 
     if cursor is not None:
-        created_at, expense_id = _decode_cursor(cursor)
+        created_at, expense_id = decode_cursor(cursor)
         stmt = stmt.where(
             or_(
                 Expense.created_at < created_at,
@@ -499,7 +481,7 @@ def list_expenses(
     rows = list(session.scalars(stmt).all())
     has_more = len(rows) > limit
     page = rows[:limit]
-    next_cursor = _encode_cursor(page[-1]) if has_more and page else None
+    next_cursor = encode_cursor(page[-1].created_at, page[-1].id) if has_more and page else None
 
     return ExpensePage(
         items=[_to_expense_read(expense) for expense in page],

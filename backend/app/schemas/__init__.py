@@ -15,6 +15,15 @@ from app.schemas.invitation import (
 )
 from app.schemas.me import MeRead, MeUpdate
 from app.schemas.preset import SplitPresetCreate, SplitPresetRead
+from app.schemas.settlement import (
+    GroupBalances,
+    MemberBalance,
+    SettlementCreate,
+    SettlementPage,
+    SettlementRead,
+    SettlementSuggestion,
+    SettlementSuggestions,
+)
 
 __all__ = [
     "AllocationRead",
@@ -23,6 +32,7 @@ __all__ = [
     "ExpensePreview",
     "ExpenseRead",
     "ExpenseUpdate",
+    "GroupBalances",
     "GroupCreate",
     "GroupRead",
     "GroupUpdate",
@@ -32,7 +42,13 @@ __all__ = [
     "InvitationRevoked",
     "MeRead",
     "MeUpdate",
+    "MemberBalance",
     "MemberRead",
+    "SettlementCreate",
+    "SettlementPage",
+    "SettlementRead",
+    "SettlementSuggestion",
+    "SettlementSuggestions",
     "SplitPresetCreate",
     "SplitPresetRead",
 ]

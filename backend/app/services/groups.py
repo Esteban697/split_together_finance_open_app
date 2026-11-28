@@ -152,6 +152,38 @@ def require_active_members(
         )
 
 
+def require_group_members(
+    session: Session,
+    group_id: UUID,
+    user_ids: Sequence[UUID],
+    *,
+    field: str,
+) -> None:
+    """Require a historical membership row (active or removed), not an invite."""
+    wanted = set(user_ids)
+    if not wanted:
+        return
+
+    existing = set(
+        session.scalars(
+            select(GroupMember.user_id).where(
+                GroupMember.group_id == group_id,
+                GroupMember.user_id.in_(wanted),
+                GroupMember.status.in_(("active", "removed")),
+            )
+        ).all()
+    )
+    missing = sorted(wanted - existing)
+    if missing:
+        raise ValidationAppError(
+            "User is not a member of this group.",
+            details=[
+                {"field": field, "reason": "not_a_member", "user_id": str(user_id)}
+                for user_id in missing
+            ],
+        )
+
+
 def get_group_detail(session: Session, group_id: UUID, user: User) -> GroupRead:
     group, membership = require_membership(session, group_id, user)
     counts = _member_counts(session, [group.id])
