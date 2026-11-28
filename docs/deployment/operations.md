@@ -81,6 +81,10 @@ Restoring loses writes after the restore point. Inform affected users before pro
 A UTF-8 BOM or CRLF in a secret payload causes SQLAlchemy URL parsing failures. Write payload
 files as UTF-8 with no newline; `gcloud secrets versions add --data-file` stores exact bytes.
 
+If a password was changed directly with SQL and the Neon console shows an outdated connection
+string, use the console's **Reset password** action to re-sync it, then update both secrets and
+redeploy. Prefer the console/API for future rotations.
+
 ### Agent service token
 
 1. Generate a new random token in the external assistant project.

@@ -165,12 +165,23 @@ gcloud run jobs create splittogether-migrate \
   --set-env-vars=APP_ENV=production,AUTH_MODE=firebase,FIREBASE_PROJECT_ID=split-together-app \
   --set-secrets=DATABASE_URL=splittogether-database-url:latest,DATABASE_URL_UNPOOLED=splittogether-database-url-unpooled:latest,AGENT_SERVICE_TOKEN=splittogether-agent-token:latest \
   --max-retries=1 \
-  --task-timeout=600
+  --task-timeout=10m
 ```
 
 Create the API service (or update the existing one). Cloud Run must allow unauthenticated
 invocations because Firebase Hosting rewrites cannot attach an identity token; the app still
 requires a valid Firebase ID token for API access.
+
+The `CORS_ORIGINS` value is a JSON array containing commas, so put the environment in a file
+rather than passing it through the comma-separated `--set-env-vars` flag:
+
+```yaml
+# /secure/prod-env.yaml (never commit this file)
+APP_ENV: production
+AUTH_MODE: firebase
+FIREBASE_PROJECT_ID: split-together-app
+CORS_ORIGINS: '["https://split-together-app.web.app","https://split-together-app.firebaseapp.com"]'
+```
 
 ```bash
 gcloud run deploy splittogether-api \
@@ -185,7 +196,7 @@ gcloud run deploy splittogether-api \
   --min-instances=0 \
   --max-instances=3 \
   --timeout=300 \
-  --set-env-vars=APP_ENV=production,AUTH_MODE=firebase,FIREBASE_PROJECT_ID=split-together-app,'CORS_ORIGINS=["https://split-together-app.web.app","https://split-together-app.firebaseapp.com"]' \
+  --env-vars-file=/secure/prod-env.yaml \
   --set-secrets=DATABASE_URL=splittogether-database-url:latest,AGENT_SERVICE_TOKEN=splittogether-agent-token:latest
 ```
 
