@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 
 import { useAuth } from '../auth/context'
 import { api, errorMessage } from '../lib/api'
+import { cn } from '../lib/cn'
 import {
   EXPENSE_CATEGORIES,
   categoryLabel,
@@ -30,7 +31,6 @@ import {
   PageSpinner,
   Select,
   Spinner,
-  cn,
 } from '../components/ui'
 import { ArrowLeftIcon, PlusIcon, TrashIcon } from '../components/icons'
 

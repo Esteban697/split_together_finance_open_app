@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 
-import { cn } from './ui'
+import { cn } from '../lib/cn'
 
 export interface IconProps {
   className?: string

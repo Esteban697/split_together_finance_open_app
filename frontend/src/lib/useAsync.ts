@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 export interface AsyncResult<T> {
   data: T | null
@@ -18,6 +18,13 @@ export function useAsync<T>(
     loading: boolean
   }>({ data: null, error: null, loading: true })
 
+  const loaderRef = useRef(loader)
+  const depsKey = JSON.stringify(deps)
+
+  useEffect(() => {
+    loaderRef.current = loader
+  })
+
   const reload = useCallback(() => {
     setReloadKey((key) => key + 1)
   }, [])
@@ -25,7 +32,7 @@ export function useAsync<T>(
   useEffect(() => {
     let active = true
     setState((previous) => ({ data: previous.data, error: null, loading: true }))
-    loader().then(
+    loaderRef.current().then(
       (data) => {
         if (active) {
           setState({ data, error: null, loading: false })
@@ -44,8 +51,7 @@ export function useAsync<T>(
     return () => {
       active = false
     }
-    // The loader is intentionally read from the render that matches `deps`.
-  }, [...deps, reloadKey])
+  }, [depsKey, reloadKey])
 
   return { ...state, reload }
 }

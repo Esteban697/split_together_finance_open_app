@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 
 import { useAuth } from '../auth/context'
 import { errorMessage } from '../lib/api'
+import { cn } from '../lib/cn'
 import { formatMoney } from '../lib/format'
 import { currencyTotals, useGroupsWithBalances } from '../lib/useGroups'
 import {
@@ -16,7 +17,6 @@ import {
   Card,
   EmptyState,
   PageSpinner,
-  cn,
 } from '../components/ui'
 import { PlusIcon } from '../components/icons'
 

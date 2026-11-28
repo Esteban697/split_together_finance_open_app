@@ -1,8 +1,8 @@
 import { NavLink, Outlet } from 'react-router-dom'
 
 import { useAuth } from '../auth/context'
+import { cn } from '../lib/cn'
 import { initials } from '../lib/format'
-import { cn } from './ui'
 import {
   ActivityIcon,
   HomeIcon,

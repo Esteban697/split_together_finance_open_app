@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 
 import { useAuth } from '../auth/context'
 import { api, errorMessage } from '../lib/api'
+import { cn } from '../lib/cn'
 import { CURRENCIES, initials, netPhrase } from '../lib/format'
 import type { Group } from '../lib/types'
 import { myNet, type GroupWithBalance } from '../lib/useGroups'
@@ -15,7 +16,6 @@ import {
   Input,
   Select,
   Spinner,
-  cn,
 } from './ui'
 import { PlusIcon, UsersIcon } from './icons'
 

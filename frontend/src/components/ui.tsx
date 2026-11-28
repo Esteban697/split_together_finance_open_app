@@ -6,9 +6,7 @@ import type {
   TextareaHTMLAttributes,
 } from 'react'
 
-export function cn(...values: Array<string | false | null | undefined>): string {
-  return values.filter(Boolean).join(' ')
-}
+import { cn } from '../lib/cn'
 
 type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger'
 

@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 
 import { useAuth } from '../../auth/context'
 import { api, errorMessage } from '../../lib/api'
+import { cn } from '../../lib/cn'
 import {
   formatDate,
   formatMoney,
@@ -24,7 +25,6 @@ import {
   PageSpinner,
   Select,
   Spinner,
-  cn,
 } from '../../components/ui'
 
 function memberNetLabel(member: MemberBalance, currency: string): string {
