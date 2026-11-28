@@ -130,11 +130,11 @@ def deploy(
             {"glob": "**", "path": "/index.html"},
         ],
         "headers": [
+            {"glob": "**", "headers": {"Cache-Control": "no-cache"}},
             {
                 "glob": "/assets/**",
                 "headers": {"Cache-Control": "public,max-age=31536000,immutable"},
             },
-            {"glob": "/index.html", "headers": {"Cache-Control": "no-cache"}},
             {
                 "glob": "/manifest.webmanifest",
                 "headers": {"Cache-Control": "no-cache"},
