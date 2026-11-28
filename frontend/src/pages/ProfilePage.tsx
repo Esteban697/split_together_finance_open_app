@@ -15,12 +15,23 @@ import {
 import { LogOutIcon } from '../components/icons'
 
 export function ProfilePage() {
-  const { me, token, refreshMe, signOut } = useAuth()
+  const {
+    me,
+    token,
+    mode,
+    emailVerified,
+    refreshMe,
+    sendVerificationEmail,
+    signOut,
+  } = useAuth()
   const [displayName, setDisplayName] = useState(me?.display_name ?? '')
   const [currency, setCurrency] = useState(me?.default_currency ?? 'EUR')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
+  const [sendingVerification, setSendingVerification] = useState(false)
+  const [verificationError, setVerificationError] = useState<string | null>(null)
+  const [verificationNotice, setVerificationNotice] = useState<string | null>(null)
 
   useEffect(() => {
     setDisplayName(me?.display_name ?? '')
@@ -46,6 +57,20 @@ export function ProfilePage() {
       setError(errorMessage(saveError))
     } finally {
       setSaving(false)
+    }
+  }
+
+  async function resendVerification() {
+    setSendingVerification(true)
+    setVerificationError(null)
+    setVerificationNotice(null)
+    try {
+      await sendVerificationEmail()
+      setVerificationNotice('Verification email sent.')
+    } catch (verificationFailure) {
+      setVerificationError(errorMessage(verificationFailure))
+    } finally {
+      setSendingVerification(false)
     }
   }
 
@@ -102,12 +127,42 @@ export function ProfilePage() {
         </form>
       </Card>
 
+      {mode === 'firebase' ? (
+        <Card className="space-y-3">
+          <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-400">
+            Email verification
+          </h2>
+          <p className="text-sm text-slate-400">
+            {emailVerified
+              ? 'Your email address is verified.'
+              : 'Your email address is not verified yet. Verify it to secure password recovery.'}
+          </p>
+          {!emailVerified ? (
+            <Button
+              variant="secondary"
+              onClick={() => {
+                void resendVerification()
+              }}
+              disabled={sendingVerification}
+            >
+              {sendingVerification ? <Spinner /> : null}
+              Resend verification email
+            </Button>
+          ) : null}
+          {verificationError ? <Alert>{verificationError}</Alert> : null}
+          {verificationNotice ? (
+            <Alert tone="success">{verificationNotice}</Alert>
+          ) : null}
+        </Card>
+      ) : null}
+
       <Card className="space-y-2">
         <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-400">
           Telegram assistant
         </h2>
         <p className="text-sm text-slate-400">
-          Account-linking endpoints are ready. The Telegram bot experience arrives in M7.
+          The Telegram assistant is a separate project. Account-linking endpoints are
+          available; the assistant supplies the bot experience.
         </p>
       </Card>
 

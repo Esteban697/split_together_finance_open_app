@@ -2361,7 +2361,7 @@
         "type": "http"
       },
       "UserJWT": {
-        "description": "Supabase access token (or a local development token).",
+        "description": "Firebase ID token (or a local development token).",
         "scheme": "bearer",
         "type": "http"
       }

@@ -49,7 +49,7 @@ app/core/      settings, error types, response envelope
 Frontend modules:
 
 ```
-src/auth/       AuthProvider and context (Supabase password auth or dev-token sign-in)
+src/auth/       AuthProvider and context (Firebase password auth or dev-token sign-in)
 src/lib/        typed API client, shared types, money/date formatting, useAsync/useGroups
 src/components/ AppShell, UI primitives, group cards/dialogs, expense row, icons
 src/pages/      route screens; group tabs live in src/pages/group/
@@ -64,9 +64,10 @@ Frontend conventions:
   `errorMessage`.
 - Expense previews must use the API preview endpoint — never reimplement split math in the UI.
   Money inputs parse to minor units using the currency's fraction digits.
-- Auth: Supabase when `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` are set at build time;
-  otherwise development-token sign-in stores the token in localStorage. Never ship a JWT
-  secret in the frontend.
+- Auth: Firebase Authentication when `AUTH_MODE=firebase` and `VITE_FIREBASE_*` are
+  configured; otherwise local development uses `AUTH_MODE=dev` and the development-token form.
+  Production builds must never fall back to dev tokens. Firebase UIDs map to
+  `users.firebase_uid`; application user IDs remain UUIDs.
 - Styling uses Tailwind theme tokens (`night`, `mint`) and the primitives in
   `src/components/ui.tsx`; keep layouts responsive down to 360px.
 - The PWA manifest and icons exist; offline caching/service worker is deferred.
@@ -107,8 +108,9 @@ Full stack: `docker compose up --build` (web on :8080, API on :8000). The API co
 
 ## Authentication and API conventions
 
-- Auth is Supabase-compatible JWT verification: HS256 with `AUTH_JWT_SECRET` locally, or
-  asymmetric keys via `AUTH_JWKS_URL` in production. Exactly one must be configured.
+- Auth modes: `dev` uses HS256 `AUTH_JWT_SECRET`; `firebase` verifies Firebase ID tokens
+  against `FIREBASE_PROJECT_ID` using Google's public certificates and checks
+  issuer/audience/subject. Production requires `AUTH_MODE=firebase`.
 - `get_current_user` verifies signature, issuer, audience and expiry, requires a UUID `sub`,
   and upserts the local profile. Never trust user ids from request bodies.
 - Group access goes through `services.groups.require_membership`. Non-members receive
@@ -180,7 +182,7 @@ Full stack: `docker compose up --build` (web on :8080, API on :8000). The API co
 
 ## Public repository hygiene
 
-- Never commit `.env`, credentials, tokens, Supabase service keys, Telegram IDs/chat content or receipt images with personal data.
+- Never commit `.env`, credentials, tokens, Firebase/Neon service credentials, Telegram IDs/chat content or receipt images with personal data.
 - Keep `.env.example` limited to placeholder values; the committed dev JWT secret is local-only and production startup rejects it.
 - Test fixtures use `example.com` emails and generic names (Alex, Bob, Sam). No real people, amounts or receipts.
 - Do not log tokens, receipt payloads or chat content. Request IDs are fine.

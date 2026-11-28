@@ -17,7 +17,7 @@ In scope:
 
 Out of scope:
 
-- Issues in third-party services (Supabase, Google Cloud, Telegram)
+- Issues in third-party services (Firebase/Google Cloud, Neon, Telegram)
 - Vulnerabilities requiring a compromised device or mailbox
 
 ## Expectations

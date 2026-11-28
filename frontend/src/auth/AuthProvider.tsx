@@ -1,7 +1,21 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 
+import {
+  createUserWithEmailAndPassword,
+  onIdTokenChanged,
+  sendEmailVerification,
+  sendPasswordResetEmail,
+  signInWithEmailAndPassword,
+  signOut as firebaseSignOut,
+  updateProfile,
+} from '@firebase/auth'
+
 import { api } from '../lib/api'
-import { authMode, supabase } from '../lib/supabase'
+import {
+  authMode,
+  firebaseAuth,
+  firebaseErrorMessage,
+} from '../lib/firebase'
 import type { Me } from '../lib/types'
 import { AuthContext, type AuthContextValue, type AuthStatus } from './context'
 
@@ -11,30 +25,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<AuthStatus>('loading')
   const [token, setToken] = useState<string | null>(null)
   const [me, setMe] = useState<Me | null>(null)
+  const [emailVerified, setEmailVerified] = useState(false)
 
   useEffect(() => {
-    if (supabase) {
-      let active = true
-      void supabase.auth.getSession().then(({ data }) => {
-        if (!active) {
-          return
-        }
-        setToken(data.session?.access_token ?? null)
-        if (!data.session) {
-          setStatus('signed-out')
-        }
-      })
-      const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
-        setToken(session?.access_token ?? null)
-        if (!session) {
+    if (firebaseAuth) {
+      const unsubscribe = onIdTokenChanged(firebaseAuth, (user) => {
+        if (!user) {
+          setToken(null)
+          setEmailVerified(false)
           setMe(null)
           setStatus('signed-out')
+          return
         }
+
+        void user.getIdToken().then(
+          (idToken) => {
+            setToken(idToken)
+            setEmailVerified(user.emailVerified)
+          },
+          () => {
+            setToken(null)
+            setMe(null)
+            setStatus('signed-out')
+          },
+        )
       })
-      return () => {
-        active = false
-        listener.subscription.unsubscribe()
-      }
+      return unsubscribe
     }
 
     const stored = window.localStorage.getItem(DEV_TOKEN_STORAGE_KEY)
@@ -66,7 +82,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (!active) {
           return
         }
-        if (!supabase) {
+        if (!firebaseAuth) {
           window.localStorage.removeItem(DEV_TOKEN_STORAGE_KEY)
         }
         setToken(null)
@@ -80,32 +96,73 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [token])
 
   const signInWithPassword = useCallback(async (email: string, password: string) => {
-    if (!supabase) {
-      throw new Error('Supabase is not configured.')
+    if (!firebaseAuth) {
+      throw new Error('Firebase Authentication is not configured.')
     }
-    const { error } = await supabase.auth.signInWithPassword({ email, password })
-    if (error) {
-      throw new Error(error.message)
+    try {
+      const credential = await signInWithEmailAndPassword(firebaseAuth, email, password)
+      setToken(await credential.user.getIdToken())
+    } catch (error) {
+      throw new Error(firebaseErrorMessage(error))
     }
   }, [])
 
   const signUpWithPassword = useCallback(
     async (email: string, password: string, displayName: string) => {
-      if (!supabase) {
-        throw new Error('Supabase is not configured.')
+      if (!firebaseAuth) {
+        throw new Error('Firebase Authentication is not configured.')
       }
-      const { data, error } = await supabase.auth.signUp({
-        email,
-        password,
-        options: { data: { full_name: displayName.trim() } },
-      })
-      if (error) {
-        throw new Error(error.message)
+      try {
+        const credential = await createUserWithEmailAndPassword(
+          firebaseAuth,
+          email,
+          password,
+        )
+        const trimmedName = displayName.trim()
+        if (trimmedName) {
+          await updateProfile(credential.user, { displayName: trimmedName })
+        }
+
+        let verificationSent = false
+        try {
+          await sendEmailVerification(credential.user)
+          verificationSent = true
+        } catch {
+          // The account still works; the user can resend from Profile.
+        }
+
+        setToken(await credential.user.getIdToken(true))
+        return { verificationSent }
+      } catch (error) {
+        throw new Error(firebaseErrorMessage(error))
       }
-      return { needsConfirmation: data.session === null }
     },
     [],
   )
+
+  const sendPasswordReset = useCallback(async (email: string) => {
+    if (!firebaseAuth) {
+      throw new Error('Firebase Authentication is not configured.')
+    }
+    try {
+      await sendPasswordResetEmail(firebaseAuth, email)
+    } catch (error) {
+      throw new Error(firebaseErrorMessage(error))
+    }
+  }, [])
+
+  const sendVerificationEmail = useCallback(async () => {
+    if (!firebaseAuth?.currentUser) {
+      throw new Error('Sign in again to verify your email.')
+    }
+    try {
+      await sendEmailVerification(firebaseAuth.currentUser)
+      await firebaseAuth.currentUser.reload()
+      setEmailVerified(firebaseAuth.currentUser.emailVerified)
+    } catch (error) {
+      throw new Error(firebaseErrorMessage(error))
+    }
+  }, [])
 
   const signInWithDevToken = useCallback(async (value: string) => {
     const trimmed = value.trim()
@@ -116,17 +173,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     window.localStorage.setItem(DEV_TOKEN_STORAGE_KEY, trimmed)
     setToken(trimmed)
     setMe(profile)
+    setEmailVerified(true)
     setStatus('signed-in')
   }, [])
 
   const signOut = useCallback(async () => {
-    if (supabase) {
-      await supabase.auth.signOut()
+    if (firebaseAuth) {
+      await firebaseSignOut(firebaseAuth)
     } else {
       window.localStorage.removeItem(DEV_TOKEN_STORAGE_KEY)
     }
     setToken(null)
     setMe(null)
+    setEmailVerified(false)
     setStatus('signed-out')
   }, [])
 
@@ -145,8 +204,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       me,
       token,
       mode: authMode,
+      emailVerified,
       signInWithPassword,
       signUpWithPassword,
+      sendPasswordReset,
+      sendVerificationEmail,
       signInWithDevToken,
       signOut,
       refreshMe,
@@ -155,8 +217,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       status,
       me,
       token,
+      emailVerified,
       signInWithPassword,
       signUpWithPassword,
+      sendPasswordReset,
+      sendVerificationEmail,
       signInWithDevToken,
       signOut,
       refreshMe,

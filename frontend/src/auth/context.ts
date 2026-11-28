@@ -2,7 +2,7 @@ import { createContext, useContext } from 'react'
 
 import type { Me } from '../lib/types'
 
-export type AuthMode = 'supabase' | 'dev'
+export type AuthMode = 'firebase' | 'dev'
 export type AuthStatus = 'loading' | 'signed-out' | 'signed-in'
 
 export interface AuthContextValue {
@@ -10,12 +10,15 @@ export interface AuthContextValue {
   me: Me | null
   token: string | null
   mode: AuthMode
+  emailVerified: boolean
   signInWithPassword: (email: string, password: string) => Promise<void>
   signUpWithPassword: (
     email: string,
     password: string,
     displayName: string,
-  ) => Promise<{ needsConfirmation: boolean }>
+  ) => Promise<{ verificationSent: boolean }>
+  sendPasswordReset: (email: string) => Promise<void>
+  sendVerificationEmail: () => Promise<void>
   signInWithDevToken: (token: string) => Promise<void>
   signOut: () => Promise<void>
   refreshMe: () => Promise<void>

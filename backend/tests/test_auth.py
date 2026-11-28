@@ -1,18 +1,13 @@
 from datetime import timedelta
-from types import SimpleNamespace
 from typing import Any
 from uuid import uuid4
 
-import jwt
 import pytest
-from cryptography.hazmat.primitives import serialization
-from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi.testclient import TestClient
 
-from app.auth.jwt import TokenVerifier
-from app.core.config import Settings
+from app.auth.firebase import FirebaseTokenVerifier
 from app.core.errors import UnauthorizedError
-from tests.support import TEST_AUDIENCE, TEST_ISSUER
+from app.services.users import upsert_firebase_user
 
 
 def test_missing_token_is_rejected(client: TestClient) -> None:
@@ -108,78 +103,102 @@ def test_request_id_is_returned_for_success(
     assert response.json()["meta"]["request_id"] == request_id
 
 
-def test_jwks_verifier_accepts_rs256_token() -> None:
-    private_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
-    public_key = private_key.public_key().public_bytes(
-        encoding=serialization.Encoding.PEM,
-        format=serialization.PublicFormat.SubjectPublicKeyInfo,
-    )
-
-    settings = Settings(
-        app_env="test",
-        auth_issuer=TEST_ISSUER,
-        auth_audience=TEST_AUDIENCE,
-        auth_jwt_secret=None,
-        auth_jwks_url="https://example.invalid/jwks.json",
-    )
-    verifier = TokenVerifier(settings)
-
-    class StubJwksClient:
-        def get_signing_key_from_jwt(self, token: str) -> SimpleNamespace:
-            return SimpleNamespace(key=public_key)
-
-    verifier._jwks_client = StubJwksClient()  # type: ignore[assignment]
-
-    subject = str(uuid4())
-    token = jwt.encode(
-        {
-            "sub": subject,
-            "iss": TEST_ISSUER,
-            "aud": TEST_AUDIENCE,
-            "exp": 4_102_444_800,
-        },
-        private_key,
-        algorithm="RS256",
-    )
-
-    principal = verifier.verify(token)
-
-    assert principal.subject == subject
+def _firebase_claims(**overrides: Any) -> dict[str, Any]:
+    claims: dict[str, Any] = {
+        "iss": "https://securetoken.google.com/demo-project",
+        "aud": "demo-project",
+        "sub": "firebase-uid-123",
+        "email": "alex@example.com",
+        "name": "Alex",
+        "auth_time": 1_700_000_000,
+        "iat": 1_700_000_000,
+        "exp": 4_102_444_800,
+    }
+    claims.update(overrides)
+    return claims
 
 
-def test_jwks_verifier_rejects_bad_signature() -> None:
-    private_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
-    other_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
-    public_key = private_key.public_key().public_bytes(
-        encoding=serialization.Encoding.PEM,
-        format=serialization.PublicFormat.SubjectPublicKeyInfo,
-    )
+def test_firebase_verifier_maps_claims(monkeypatch: pytest.MonkeyPatch) -> None:
+    claims = _firebase_claims()
 
-    settings = Settings(
-        app_env="test",
-        auth_issuer=TEST_ISSUER,
-        auth_audience=TEST_AUDIENCE,
-        auth_jwt_secret=None,
-        auth_jwks_url="https://example.invalid/jwks.json",
-    )
-    verifier = TokenVerifier(settings)
+    def fake_verify(
+        token: str,
+        request: Any,
+        audience: str | None = None,
+        clock_skew_in_seconds: int = 0,
+    ) -> dict[str, Any]:
+        assert token == "firebase-token"
+        assert audience == "demo-project"
+        assert clock_skew_in_seconds == 30
+        return claims
 
-    class StubJwksClient:
-        def get_signing_key_from_jwt(self, token: str) -> SimpleNamespace:
-            return SimpleNamespace(key=public_key)
+    monkeypatch.setattr("app.auth.firebase.verify_firebase_token", fake_verify)
+    verifier = FirebaseTokenVerifier("demo-project", leeway_seconds=30)
 
-    verifier._jwks_client = StubJwksClient()  # type: ignore[assignment]
+    principal = verifier.verify("firebase-token")
 
-    token = jwt.encode(
-        {
-            "sub": str(uuid4()),
-            "iss": TEST_ISSUER,
-            "aud": TEST_AUDIENCE,
-            "exp": 4_102_444_800,
-        },
-        other_key,
-        algorithm="RS256",
-    )
+    assert principal.provider == "firebase"
+    assert principal.subject == "firebase-uid-123"
+    assert principal.email == "alex@example.com"
+    assert principal.display_name == "Alex"
+
+
+def test_firebase_verifier_rejects_wrong_issuer(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    claims = _firebase_claims(iss="https://securetoken.google.com/other-project")
+
+    def fake_verify(
+        token: str,
+        request: Any,
+        audience: str | None = None,
+        clock_skew_in_seconds: int = 0,
+    ) -> dict[str, Any]:
+        return claims
+
+    monkeypatch.setattr("app.auth.firebase.verify_firebase_token", fake_verify)
+    verifier = FirebaseTokenVerifier("demo-project")
+
+    with pytest.raises(UnauthorizedError, match="issuer"):
+        verifier.verify("firebase-token")
+
+
+def test_firebase_verifier_rejects_invalid_token(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def fake_verify(
+        token: str,
+        request: Any,
+        audience: str | None = None,
+        clock_skew_in_seconds: int = 0,
+    ) -> dict[str, Any]:
+        raise ValueError("bad token")
+
+    monkeypatch.setattr("app.auth.firebase.verify_firebase_token", fake_verify)
+    verifier = FirebaseTokenVerifier("demo-project")
 
     with pytest.raises(UnauthorizedError, match="Invalid or expired token"):
-        verifier.verify(token)
+        verifier.verify("firebase-token")
+
+
+def test_firebase_user_mapping_is_stable(
+    session_factory: Any,
+) -> None:
+    with session_factory() as session:
+        first = upsert_firebase_user(
+            session,
+            "firebase-uid-123",
+            email="alex@example.com",
+            display_name="Alex",
+        )
+        second = upsert_firebase_user(
+            session,
+            "firebase-uid-123",
+            email="new-email@example.com",
+            display_name="Different",
+        )
+
+    assert first.id == second.id
+    assert second.firebase_uid == "firebase-uid-123"
+    assert second.email == "new-email@example.com"
+    assert second.display_name == "Alex"

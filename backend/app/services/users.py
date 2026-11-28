@@ -1,9 +1,16 @@
-from uuid import UUID
+from uuid import UUID, uuid4
 
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.models import User
 from app.schemas.me import MeUpdate
+
+
+def _fallback_display_name(email: str | None, display_name: str | None) -> str:
+    fallback = display_name or (email.split("@")[0] if email else "Member")
+    return fallback[:100]
 
 
 def upsert_user(
@@ -13,15 +20,53 @@ def upsert_user(
     email: str | None,
     display_name: str | None,
 ) -> User:
-    """Create the local profile on first sign-in and keep auth-owned fields in sync."""
+    """Create the local profile on first dev sign-in and keep email in sync."""
     user = session.get(User, user_id)
     if user is None:
-        fallback = display_name or (email.split("@")[0] if email else "Member")
-        user = User(id=user_id, email=email, display_name=fallback[:100])
+        user = User(
+            id=user_id,
+            email=email,
+            display_name=_fallback_display_name(email, display_name),
+        )
         session.add(user)
         session.commit()
         session.refresh(user)
         return user
+
+    if email is not None and user.email != email:
+        user.email = email
+        session.commit()
+    return user
+
+
+def upsert_firebase_user(
+    session: Session,
+    firebase_uid: str,
+    *,
+    email: str | None,
+    display_name: str | None,
+) -> User:
+    """Map a Firebase UID to a stable UUID application user profile."""
+    user = session.scalar(select(User).where(User.firebase_uid == firebase_uid))
+    if user is None:
+        user = User(
+            id=uuid4(),
+            firebase_uid=firebase_uid,
+            email=email,
+            display_name=_fallback_display_name(email, display_name),
+        )
+        session.add(user)
+        try:
+            session.commit()
+        except IntegrityError:
+            # Another first request created the profile concurrently.
+            session.rollback()
+            user = session.scalar(select(User).where(User.firebase_uid == firebase_uid))
+            if user is None:
+                raise
+        else:
+            session.refresh(user)
+            return user
 
     if email is not None and user.email != email:
         user.email = email

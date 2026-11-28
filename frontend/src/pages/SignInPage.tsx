@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 
 import { useAuth } from '../auth/context'
 import { errorMessage } from '../lib/api'
+import { firebaseConfigMissing } from '../lib/firebase'
 import { Alert, Button, Card, Field, Input, Spinner, Textarea } from '../components/ui'
 import { LogoMark } from '../components/icons'
 
@@ -11,6 +12,7 @@ export function SignInPage() {
     signInWithPassword,
     signUpWithPassword,
     signInWithDevToken,
+    sendPasswordReset,
   } = useAuth()
 
   const [email, setEmail] = useState('')
@@ -22,7 +24,7 @@ export function SignInPage() {
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
 
-  async function handleSupabaseSubmit(event: FormEvent) {
+  async function handleFirebaseSubmit(event: FormEvent) {
     event.preventDefault()
     setBusy(true)
     setError(null)
@@ -30,14 +32,32 @@ export function SignInPage() {
     try {
       if (isSignUp) {
         const result = await signUpWithPassword(email, password, displayName)
-        if (result.needsConfirmation) {
-          setNotice('Check your email to confirm the account, then sign in.')
+        if (result.verificationSent) {
+          setNotice('Account created. Check your email to verify it.')
         }
       } else {
         await signInWithPassword(email, password)
       }
     } catch (submitError) {
       setError(errorMessage(submitError))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function handleForgotPassword() {
+    if (!email.trim()) {
+      setError('Enter your email address first.')
+      return
+    }
+    setBusy(true)
+    setError(null)
+    setNotice(null)
+    try {
+      await sendPasswordReset(email.trim())
+      setNotice('Password reset email sent. Check your inbox.')
+    } catch (resetError) {
+      setError(errorMessage(resetError))
     } finally {
       setBusy(false)
     }
@@ -70,8 +90,8 @@ export function SignInPage() {
         </div>
 
         <Card className="space-y-4 p-5">
-          {mode === 'supabase' ? (
-            <form className="space-y-4" onSubmit={handleSupabaseSubmit}>
+          {mode === 'firebase' ? (
+            <form className="space-y-4" onSubmit={handleFirebaseSubmit}>
               <div>
                 <h1 className="text-lg font-semibold text-white">
                   {isSignUp ? 'Create your account' : 'Sign in'}
@@ -126,6 +146,17 @@ export function SignInPage() {
                 {isSignUp ? 'Create account' : 'Sign in'}
               </Button>
 
+              {!isSignUp ? (
+                <button
+                  type="button"
+                  className="w-full text-center text-sm text-slate-400 hover:text-mint-300"
+                  onClick={handleForgotPassword}
+                  disabled={busy}
+                >
+                  Forgot your password?
+                </button>
+              ) : null}
+
               <button
                 type="button"
                 className="w-full text-center text-sm text-slate-400 hover:text-mint-300"
@@ -140,12 +171,17 @@ export function SignInPage() {
                   : 'Need an account? Register'}
               </button>
             </form>
+          ) : firebaseConfigMissing ? (
+            <Alert tone="error">
+              Firebase Authentication is not configured for this production build. Set the
+              <code> VITE_FIREBASE_* </code> environment variables and rebuild.
+            </Alert>
           ) : (
             <form className="space-y-4" onSubmit={handleDevSubmit}>
               <div>
                 <h1 className="text-lg font-semibold text-white">Development sign-in</h1>
                 <p className="mt-1 text-sm text-slate-400">
-                  Supabase is not configured, so paste a local development token.
+                  Firebase is not configured, so paste a local development token.
                 </p>
               </div>
 

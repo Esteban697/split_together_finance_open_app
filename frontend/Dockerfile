@@ -5,6 +5,12 @@ COPY package.json package-lock.json ./
 RUN npm ci
 
 COPY . .
+
+# Local Docker Compose only: allow the development-token sign-in form in the
+# production-built bundle. Production hosting builds must omit this flag.
+ARG VITE_ALLOW_DEV_AUTH=false
+ENV VITE_ALLOW_DEV_AUTH=$VITE_ALLOW_DEV_AUTH
+
 RUN npm run build
 
 FROM nginx:alpine

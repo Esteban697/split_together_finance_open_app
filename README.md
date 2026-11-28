@@ -4,7 +4,7 @@
 
 A self-hosted, mobile-first shared-expense app for trips, households, couples and friend groups — with flexible splitting, deterministic balances and **no payment processing**.
 
-> **Status: M7 — external integration contract validation.** SplitTogether ships the web app, the full expense/split/balance API, and the service-authenticated agent contract consumed by the separate Telegram assistant project. That contract is backed by black-box consumer tests, a committed OpenAPI document, a staging-ready harness and a written handoff. Production deployment and staging validation remain in M8.
+> **Status: M8 in progress — GCP deployment.** Firebase Authentication has replaced Supabase Auth, and the deployment plan targets Cloud Run, Firebase Hosting, Neon PostgreSQL Free and Secret Manager. Production resources and final validation are still being implemented.
 
 ## Screenshots
 
@@ -51,7 +51,7 @@ docker compose up --build
 
 The API runs pending migrations on start. The compose file uses **development-only** database and JWT credentials. Never reuse them anywhere real.
 
-Open <http://localhost:8080>. Without Supabase configuration, the web app uses
+Open <http://localhost:8080>. Without Firebase configuration, the web app uses
 **development sign-in**: mint a token below and paste it into the sign-in screen.
 
 ### Try the API locally
@@ -80,13 +80,14 @@ Every response uses the envelope `{"data": ..., "meta": {"request_id": ...}}`; e
 
 ## Authentication
 
-- **Production:** Supabase Auth issues access tokens. Set `AUTH_ISSUER` (for example
-  `https://<project-ref>.supabase.co/auth/v1`), `AUTH_AUDIENCE=authenticated` and
-  `AUTH_JWKS_URL` so the API verifies asymmetric signatures against the project's JWKS.
-- **Local development:** the API accepts HS256 tokens signed with `AUTH_JWT_SECRET`. Use
-  `backend/scripts/mint_dev_token.py` to create them.
-- The backend verifies signature, issuer, audience and expiry, then provisions the local
-  profile on first request. Clients never send user ids in mutation bodies.
+- **Production:** Firebase Authentication issues ID tokens. Set `AUTH_MODE=firebase` and
+  `FIREBASE_PROJECT_ID`; the API validates the RS256 signature with Google's public
+  certificates and checks issuer, audience, expiry and subject. Firebase UIDs map to stable
+  UUID application users through `users.firebase_uid`.
+- **Local development:** set `AUTH_MODE=dev` and sign HS256 tokens with `AUTH_JWT_SECRET`.
+  Use `backend/scripts/mint_dev_token.py` to create them.
+- The backend provisions the local profile on first request and keeps all authorization in
+  FastAPI. Clients never send user ids in mutation bodies.
 
 ## Web app
 
@@ -94,9 +95,11 @@ Every response uses the envelope `{"data": ..., "meta": {"request_id": ...}}`; e
 - Pages: sign-in, home dashboard, groups, group detail with Expenses / Balances / Members /
   Settings tabs, expense entry and edit with live server-side preview, expense detail,
   invite acceptance, activity and profile.
-- **Auth modes:** if `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` are present at build time,
-  the app uses Supabase email/password auth. Otherwise it shows a development-token form
-  (tokens come from `backend/scripts/mint_dev_token.py`).
+- **Auth modes:** if `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`,
+  `VITE_FIREBASE_PROJECT_ID` and `VITE_FIREBASE_APP_ID` are present at build time, the app uses
+  Firebase email/password auth with password reset and email verification. Otherwise local
+  development shows a development-token form. Production builds require Firebase and never
+  fall back to the development form.
 - The PWA manifest and icons are included (`public/manifest.webmanifest`); offline caching
   via a service worker is not implemented yet.
 - UI decisions: no global state library or data-fetching framework — a small typed API client
@@ -245,7 +248,7 @@ cd frontend && npm run lint && npm run build
 ```
 
 Tests use an in-memory SQLite database and mint their own HS256 tokens; they do not need
-Postgres or Supabase. Split and balance math have Hypothesis property tests in addition to
+Postgres or Firebase. Split and balance math have Hypothesis property tests in addition to
 the API integration suite. Migrations are verified against Postgres through Docker Compose.
 The external-assistant contract has a black-box consumer suite in `backend/tests/contract/`,
 an OpenAPI freshness check, and a runnable harness; the staging run is deferred to M8.
@@ -276,7 +279,7 @@ docs/        Project documentation, agent handoff and OpenAPI contract
 | M5 | Dashboard, group detail, expense flows, responsive PWA |
 | M6 | Agent API: context, drafts, confirm/cancel, account linking |
 | M7 | External integration contract validation (assistant lives in a separate repository) |
-| M8 | Production deployment, monitoring, backups, staging validation |
+| M8 | GCP/Firebase deployment with Neon PostgreSQL, monitoring, validation and operations |
 
 ## Principles
 

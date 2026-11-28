@@ -30,7 +30,7 @@ state — lives in that other repository and is **not** implemented here.
 
 | Caller | Header |
 | --- | --- |
-| Web user (link start/status/unlink) | `Authorization: Bearer <Supabase access token>` |
+| Web user (link start/status/unlink) | `Authorization: Bearer <Firebase ID token>` |
 | Assistant (all `/agent/*`, link complete) | `Authorization: Bearer $AGENT_SERVICE_TOKEN` and `X-Telegram-User-Id: <numeric id>` |
 
 The assistant token is provisioned as a secret (`AGENT_SERVICE_TOKEN`) and must never be
