@@ -18,7 +18,9 @@ state — lives in that other repository and is **not** implemented here.
 
 ## API essentials
 
-- Base URL: `https://<host>/api/v1` (local compose: `http://localhost:8080/api/v1`).
+- Base URL: `https://split-together-app.web.app/api/v1` (local compose:
+  `http://localhost:8080/api/v1`; Cloud Run direct:
+  `https://splittogether-api-481920773593.europe-west1.run.app/api/v1`).
 - All responses use the envelope `{"data": ..., "meta": {"request_id": "..."}}`; errors use
   `{"error": {"code", "message", "details", "request_id"}}`.
 - Money is integer minor units plus an ISO-4217 currency code. The assistant must not send
@@ -160,14 +162,19 @@ The harness links the account when needed, creates and confirms a 1-minor-unit d
 idempotent replay, deletes that test expense when a user token is available, then cancels a
 second draft. Use `--keep-expense` to leave the test expense in place.
 
-## Staging validation (deferred to M8)
+## Production validation
 
-M7 validates the contract against local Docker Compose. M8 adds the staging environment; the
-release checklist there is:
+M7 validated the contract against local Docker Compose. M8 validated the same flow against the
+production deployment (`https://split-together-app.web.app/api/v1`):
 
-1. Deploy API + web and provision a staging `AGENT_SERVICE_TOKEN`.
-2. Configure the assistant project's staging base URL and token.
-3. Create a dedicated staging group and linked test user.
-4. Run `agent_contract_check` against staging, including cleanup.
-5. Verify linking, context, draft, confirm/replay, cancel and error envelopes.
-6. Confirm no receipt images or chat content are stored by this API.
+1. The API and web app are deployed with a production `AGENT_SERVICE_TOKEN` stored in Secret
+   Manager and never in this repository.
+2. The external assistant project must obtain the same token through its own secret store.
+3. A disposable Firebase user and private EUR group were created for the check.
+4. `agent_contract_check` verified linking, context, draft creation and preview reconciliation,
+   confirmation, idempotent replay and cancellation, including error envelopes.
+5. The disposable user, group, expense, drafts and Telegram link were removed afterwards.
+6. No receipt images, chat content or payment data are stored by this API.
+
+Before the assistant is connected for real users, rotate the agent token once, update both
+secret stores, and rerun the harness against the production base URL.

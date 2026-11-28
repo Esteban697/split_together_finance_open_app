@@ -4,7 +4,14 @@
 
 A self-hosted, mobile-first shared-expense app for trips, households, couples and friend groups — with flexible splitting, deterministic balances and **no payment processing**.
 
-> **Status: M8 in progress — GCP deployment.** Firebase Authentication has replaced Supabase Auth, and the deployment plan targets Cloud Run, Firebase Hosting, Neon PostgreSQL Free and Secret Manager. Production resources and final validation are still being implemented.
+> **Status: deployed.** The API runs on Google Cloud Run, the PWA on Firebase Hosting, and
+> data on Neon PostgreSQL Free, with Firebase Authentication. See the
+> [architecture](docs/deployment/architecture.md),
+> [cost analysis](docs/deployment/cost-analysis.md),
+> [deployment guide](docs/deployment/deployment-guide.md) and
+> [operations runbook](docs/deployment/operations.md).
+
+**Live app:** <https://split-together-app.web.app>
 
 ## Screenshots
 
@@ -20,7 +27,7 @@ A self-hosted, mobile-first shared-expense app for trips, households, couples an
 
 SplitTogether replaces the daily-use essentials of Splitwise for a small circle of friends and family, without artificial free-tier limits or in-app payments. It records expenses, computes who owes whom and keeps an honest history. Money moves outside the app; SplitTogether only records that it happened.
 
-## Features (target)
+## Features
 
 - Groups, members, invitations, roles and archived groups
 - Expenses with equal, exact, percentage, weighted and itemized splits, live preview, categories, notes and soft delete
@@ -28,7 +35,7 @@ SplitTogether replaces the daily-use essentials of Splitwise for a small circle 
 - Deterministic balances, greedy settlement suggestions and settlement history
 - Service-authenticated Telegram agent API: linked context, validated expense drafts, one-time confirm/cancel and account linking
 - A stable JSON API shared by the web app and an optional Telegram assistant
-- Self-hosted and low-cost: containerised API + web, managed Postgres
+- Self-hosted and free-tier deployable: containerised API, static PWA, managed Postgres
 
 ## Stack
 
@@ -104,6 +111,28 @@ Every response uses the envelope `{"data": ..., "meta": {"request_id": ...}}`; e
   via a service worker is not implemented yet.
 - UI decisions: no global state library or data-fetching framework — a small typed API client
   and `useAsync` hook keep the bundle lean. Money is always rendered from integer minor units.
+
+## Production deployment
+
+- **Web:** Firebase Hosting at <https://split-together-app.web.app>, with `/api/**` rewritten
+  to Cloud Run.
+- **API:** Cloud Run service `splittogether-api` in `europe-west1`, 0–3 instances,
+  1 vCPU / 512 MiB, scale-to-zero. Migrations run as the separate
+  `splittogether-migrate` Cloud Run job.
+- **Data:** Neon PostgreSQL Free in AWS `eu-central-1`, pooled connection for the API and a
+  direct connection for migrations.
+- **Auth:** Firebase email/password; the API verifies ID tokens and maps Firebase UIDs to
+  stable application UUIDs.
+- **Deploys:** the manual **Deploy production** GitHub Actions workflow uses Workload
+  Identity Federation (no service-account keys), runs checks, pushes an image, migrates,
+  deploys both tiers and smoke-tests production.
+- **Cost:** designed for €0/month within free tiers, with a €10/month project-scoped budget
+  alert. No Cloud SQL, NAT, load balancer, cluster or backup bucket.
+
+Details: [architecture](docs/deployment/architecture.md) ·
+[cost analysis](docs/deployment/cost-analysis.md) ·
+[deployment guide](docs/deployment/deployment-guide.md) ·
+[operations](docs/deployment/operations.md).
 
 ## API (v1)
 
@@ -251,7 +280,8 @@ Tests use an in-memory SQLite database and mint their own HS256 tokens; they do 
 Postgres or Firebase. Split and balance math have Hypothesis property tests in addition to
 the API integration suite. Migrations are verified against Postgres through Docker Compose.
 The external-assistant contract has a black-box consumer suite in `backend/tests/contract/`,
-an OpenAPI freshness check, and a runnable harness; the staging run is deferred to M8.
+an OpenAPI freshness check, and a runnable harness; the production deployment is validated by
+the smoke checks in the deploy workflow.
 
 The web app was exercised with a Playwright/Edge smoke flow at mobile (390×844) and desktop
 (1280×900) sizes: sign-in, group creation, invite acceptance, expense creation with preview,
@@ -263,8 +293,9 @@ balances, settlement recording and history. Screenshots are in
 ```
 backend/     FastAPI app, auth, models, services, tests, Alembic migrations
 frontend/    React PWA
-docs/        Project documentation, agent handoff and OpenAPI contract
-.github/     CI workflow
+docs/        Project documentation, deployment runbooks, agent handoff and OpenAPI contract
+infra/       Firebase Hosting REST deploy script and Artifact Registry cleanup policy
+.github/     CI and manual production deploy workflows
 ```
 
 ## Roadmap
@@ -280,7 +311,6 @@ docs/        Project documentation, agent handoff and OpenAPI contract
 | M6 | Agent API: context, drafts, confirm/cancel, account linking |
 | M7 | External integration contract validation (assistant lives in a separate repository) |
 | M8 | GCP/Firebase deployment with Neon PostgreSQL, monitoring, validation and operations |
-
 ## Principles
 
 - Money is stored as integer minor units (e.g. cents) with an ISO-4217 currency code — never floating point.

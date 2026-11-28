@@ -29,8 +29,9 @@ contract is [`docs/openapi.json`](docs/openapi.json); black-box consumer tests a
 ```
 backend/   FastAPI app, auth, models, services, tests, Alembic migrations, dev scripts
 frontend/  React + TypeScript + Vite + Tailwind PWA
-docs/      Public documentation
-.github/   CI workflows
+docs/      Public documentation and deployment runbooks
+infra/     Firebase Hosting REST deploy script, Artifact Registry cleanup policy
+.github/   CI and manual production deploy workflows
 ```
 
 Backend modules:
@@ -107,6 +108,29 @@ Frontend (run inside `frontend/`):
 
 Full stack: `docker compose up --build` (web on :8080, API on :8000). The API container runs
 `alembic upgrade head` before starting.
+
+## Production deployment
+
+Production is deployed and running on GCP, not provisioned from this repository by
+Terraform:
+
+- Web: <https://split-together-app.web.app> (Firebase Hosting, free `*.web.app`).
+- API: Cloud Run `splittogether-api` in `europe-west1` (0–3 instances, 1 vCPU / 512 MiB,
+  concurrency 20, public as required for Hosting rewrites; Firebase auth enforces access).
+- Migrations: Cloud Run job `splittogether-migrate`, using the direct Neon URL. Never run
+  production migrations from a laptop.
+- Database: Neon PostgreSQL Free, AWS `eu-central-1`; pooled URL for the API, direct URL
+  for Alembic, both in Secret Manager.
+- Auth: Firebase email/password (`AUTH_MODE=firebase`), project `split-together-app`.
+- Deploys: manual GitHub Actions workflow **Deploy production** (`.github/workflows/deploy.yml`)
+  using Workload Identity Federation. It runs checks, builds/pushes the image, executes the
+  migration job, deploys Cloud Run and Hosting, then smoke-tests. Trigger with
+  `gh workflow run deploy.yml`.
+- Budget: €10/month project-scoped alert; target is €0 within free tiers. Do not add paid
+  always-on resources (Cloud SQL, NAT, load balancer, clusters, GCS backup buckets, minimum
+  instances) without explicit approval.
+- Production disables `/docs`, `/redoc` and `/openapi.json`; `/health` is the liveness route.
+- Deployment details and runbooks: `docs/deployment/`.
 
 ## Authentication and API conventions
 
