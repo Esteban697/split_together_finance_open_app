@@ -4,7 +4,7 @@
 
 A self-hosted, mobile-first shared-expense app for trips, households, couples and friend groups — with flexible splitting, deterministic balances and **no payment processing**.
 
-> **Status: M5 — web experience.** SplitTogether now ships a complete mobile-first React PWA: sign-in, dashboard, group tabs, expense entry with live preview for all five split methods, balances, settlement recording, invite links, activity and profile. Telegram (M6–M7) and production deployment (M8) remain.
+> **Status: M6 — Telegram agent readiness.** The app ships the complete web experience plus the service-authenticated agent contract: Telegram account linking, agent context, validated expense drafts, one-time confirm/cancel, duplicate hints and draft expiry. The Telegram bot itself (M7) and production deployment (M8) remain.
 
 ## Screenshots
 
@@ -26,6 +26,7 @@ SplitTogether replaces the daily-use essentials of Splitwise for a small circle 
 - Expenses with equal, exact, percentage, weighted and itemized splits, live preview, categories, notes and soft delete
 - Reusable split presets per group
 - Deterministic balances, greedy settlement suggestions and settlement history
+- Service-authenticated Telegram agent API: linked context, validated expense drafts, one-time confirm/cancel and account linking
 - A stable JSON API shared by the web app and an optional Telegram assistant
 - Self-hosted and low-cost: containerised API + web, managed Postgres
 
@@ -122,6 +123,15 @@ Every response uses the envelope `{"data": ..., "meta": {"request_id": ...}}`; e
 | GET | `/api/v1/groups/{group_id}/balances` | Member |
 | GET | `/api/v1/groups/{group_id}/settlements/suggestions` | Member |
 | GET / POST | `/api/v1/groups/{group_id}/settlements` | Member |
+| GET | `/api/v1/agent/context` | Agent service |
+| POST | `/api/v1/agent/expense-drafts` | Agent service |
+| GET | `/api/v1/agent/expense-drafts/{draft_id}` | Agent service |
+| POST | `/api/v1/agent/expense-drafts/{draft_id}/confirm` | Agent service |
+| POST | `/api/v1/agent/expense-drafts/{draft_id}/cancel` | Agent service |
+| POST | `/api/v1/integrations/telegram/link/start` | User JWT |
+| POST | `/api/v1/integrations/telegram/link/complete` | Agent service |
+| GET | `/api/v1/integrations/telegram/link/status` | User JWT |
+| DELETE | `/api/v1/integrations/telegram/link` | User JWT |
 
 Invite tokens are opaque, single-use, stored only as SHA-256 hashes and expire after 7 days
 (configurable up to `INVITATION_MAX_EXPIRY_DAYS`). Non-members receive `404` for group
@@ -169,6 +179,32 @@ membership and keeps the historical row.
   positive amount, and it cannot exceed either party's outstanding debt or credit.
   Settlement records describe transfers made outside the app.
 - Settlement history is cursor-paginated, newest first.
+
+## Telegram agent integration
+
+The agent API is ready for the M7 bot. It uses a distinct service credential, never a user JWT:
+
+```
+Authorization: Bearer $AGENT_SERVICE_TOKEN
+X-Telegram-User-Id: 123456789
+```
+
+- The backend verifies the service token, resolves the Telegram id through `telegram_links`, and
+  acts as that linked user. Agent request bodies never choose the acting application user.
+- **Linking:** a signed-in user calls `POST /integrations/telegram/link/start`, receives a
+  one-time token (hashed at rest, 10-minute expiry) and passes it to the bot. The bot calls
+  `link/complete` with the service token and the Telegram id. Unlinking revokes the link; the
+  same Telegram account can link again later.
+- **Context:** `GET /agent/context` returns the linked user, their active groups, active
+  members and group-visible split presets.
+- **Drafts:** `POST /agent/expense-drafts` validates through the same preview service as the
+  web app and stores the validated payload plus preview. Drafts expire after 15 minutes.
+  The response includes duplicate candidates (same amount within ±1 day in the group).
+- **Confirm/cancel:** `confirm` takes no new financial payload and commits the stored draft,
+  using an idempotency key so retries return the original expense. `cancel` is idempotent.
+  Confirming after expiry or cancellation is rejected.
+- Configure `AGENT_SERVICE_TOKEN` (compose uses a development-only value; production startup
+  refuses it). The Telegram bot itself is implemented in M7.
 
 ## Local development (without Docker)
 

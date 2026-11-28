@@ -1,6 +1,15 @@
 from fastapi import APIRouter
 
-from app.api.v1 import expenses, groups, invitations, me, presets, settlements
+from app.api.v1 import (
+    agent,
+    expenses,
+    groups,
+    invitations,
+    me,
+    presets,
+    settlements,
+    telegram,
+)
 from app.core.config import get_settings
 
 router = APIRouter()
@@ -19,3 +28,5 @@ router.include_router(expenses.router)
 router.include_router(presets.router)
 router.include_router(settlements.router)
 router.include_router(invitations.router)
+router.include_router(telegram.router)
+router.include_router(agent.router)

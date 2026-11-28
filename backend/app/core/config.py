@@ -6,6 +6,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # Committed development-only secret. Production startup refuses to use it.
 DEV_JWT_SECRET = "dev-only-splittogether-jwt-secret-change-me-please"
+DEV_AGENT_SERVICE_TOKEN = "dev-only-splittogether-agent-token-change-me"
 
 
 class Settings(BaseSettings):
@@ -40,6 +41,11 @@ class Settings(BaseSettings):
     invitation_expiry_days: int = Field(default=7, ge=1, le=90)
     invitation_max_expiry_days: int = Field(default=30, ge=1, le=365)
 
+    # Service-to-service credential for the Telegram agent integration.
+    agent_service_token: SecretStr | None = None
+    agent_draft_expiry_minutes: int = Field(default=15, ge=1, le=120)
+    telegram_link_token_expiry_minutes: int = Field(default=10, ge=1, le=60)
+
     @model_validator(mode="after")
     def validate_auth(self) -> Self:
         if (self.auth_jwt_secret is None) == (self.auth_jwks_url is None):
@@ -55,6 +61,17 @@ class Settings(BaseSettings):
             and self.auth_jwt_secret.get_secret_value() == DEV_JWT_SECRET
         ):
             raise ValueError("Refusing to start in production with the development JWT secret.")
+        if (
+            self.agent_service_token is not None
+            and len(self.agent_service_token.get_secret_value()) < 16
+        ):
+            raise ValueError("AGENT_SERVICE_TOKEN must be at least 16 characters.")
+        if (
+            self.app_env == "production"
+            and self.agent_service_token is not None
+            and self.agent_service_token.get_secret_value() == DEV_AGENT_SERVICE_TOKEN
+        ):
+            raise ValueError("Refusing to start in production with the development agent token.")
         return self
 
 

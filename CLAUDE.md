@@ -23,7 +23,7 @@ Backend modules:
 app/auth/      token verification, current-user dependency
 app/domain/    framework-independent split math and domain constants
 app/models/    SQLAlchemy models (users, groups, invitations, expenses, allocations,
-               presets, settlements)
+               presets, settlements, telegram links/tokens, expense drafts)
 app/schemas/   Pydantic request/response models (camel-free snake_case)
 app/services/  application services; all authorization and state changes live here
 app/api/v1/    thin HTTP routers
@@ -123,6 +123,18 @@ Full stack: `docker compose up --build` (web on :8080, API on :8000). The API co
 - Recorded settlements must involve historical group members (active or removed), be
   positive, and not exceed the payer's outstanding debt or the recipient's outstanding
   credit. Overpayment override is not implemented.
+- Telegram agent endpoints authenticate with the service token (`AGENT_SERVICE_TOKEN`) plus
+  `X-Telegram-User-Id`, and resolve the acting user through `telegram_links`. Agent bodies
+  never choose the acting application user; payer/participant ids are still validated as
+  active group members.
+- Link tokens are random, stored only as SHA-256 hashes, single-use and expire after 10
+  minutes. Partial unique indexes enforce one active link per user and per Telegram id;
+  unlinking revokes the row and allows relinking.
+- Expense drafts store the validated ExpenseCreate payload and preview JSON, expire after 15
+  minutes, and expose duplicate hints (same amount within ±1 day). Confirm takes no financial
+  payload, commits through `services.expenses.create_expense` with idempotency key
+  `draft:{id}`, and replays return the original expense. Cancelled/expired drafts cannot be
+  confirmed.
 - Expense currency must match the group currency; changing the group currency is refused once
   any expense exists (`409 GROUP_CURRENCY_LOCKED`).
 - Expense creation accepts an optional `Idempotency-Key` UUID header; a replay returns the

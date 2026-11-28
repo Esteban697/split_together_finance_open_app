@@ -26,6 +26,8 @@ services:
       AUTH_ISSUER: splittogether-dev
       AUTH_AUDIENCE: splittogether-local
       AUTH_JWT_SECRET: dev-only-splittogether-jwt-secret-change-me-please
+      # Development-only agent token for the Telegram integration.
+      AGENT_SERVICE_TOKEN: dev-only-splittogether-agent-token-change-me
     ports:
       - "8000:8080"
     depends_on:

@@ -1,12 +1,15 @@
+from app.models.draft import ExpenseDraft
 from app.models.expense import Expense, ExpensePayer, ExpenseShare
 from app.models.group import Group, GroupMember
 from app.models.invitation import Invitation
 from app.models.preset import SplitPreset
 from app.models.settlement import Settlement
+from app.models.telegram import TelegramLink, TelegramLinkToken
 from app.models.user import User
 
 __all__ = [
     "Expense",
+    "ExpenseDraft",
     "ExpensePayer",
     "ExpenseShare",
     "Group",
@@ -14,5 +17,7 @@ __all__ = [
     "Invitation",
     "Settlement",
     "SplitPreset",
+    "TelegramLink",
+    "TelegramLinkToken",
     "User",
 ]

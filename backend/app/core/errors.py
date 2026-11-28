@@ -63,3 +63,13 @@ class ValidationAppError(AppError):
         details: list[dict[str, Any]] | None = None,
     ) -> None:
         super().__init__(message, code=code, status_code=422, details=details)
+
+
+class ServiceUnavailableError(AppError):
+    def __init__(
+        self,
+        message: str = "This integration is not configured.",
+        *,
+        code: str = "SERVICE_UNAVAILABLE",
+    ) -> None:
+        super().__init__(message, code=code, status_code=503)

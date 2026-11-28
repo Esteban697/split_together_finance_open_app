@@ -3,6 +3,7 @@ from collections.abc import Callable, Iterator
 from uuid import uuid4
 
 from tests.support import (
+    TEST_AGENT_TOKEN,
     TEST_AUDIENCE,
     TEST_ISSUER,
     TEST_SECRET,
@@ -14,6 +15,7 @@ os.environ["APP_ENV"] = "test"
 os.environ["AUTH_ISSUER"] = TEST_ISSUER
 os.environ["AUTH_AUDIENCE"] = TEST_AUDIENCE
 os.environ["AUTH_JWT_SECRET"] = TEST_SECRET
+os.environ["AGENT_SERVICE_TOKEN"] = TEST_AGENT_TOKEN
 
 import pytest
 from fastapi.testclient import TestClient

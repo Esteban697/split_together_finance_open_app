@@ -107,7 +107,7 @@ export function ProfilePage() {
           Telegram assistant
         </h2>
         <p className="text-sm text-slate-400">
-          Account linking and expense drafts arrive in a later milestone.
+          Account-linking endpoints are ready. The Telegram bot experience arrives in M7.
         </p>
       </Card>
 

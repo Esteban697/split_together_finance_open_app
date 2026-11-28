@@ -1,3 +1,13 @@
+from app.schemas.agent import (
+    AgentContext,
+    AgentGroup,
+    AgentMember,
+    AgentPreset,
+    AgentUser,
+    DuplicateCandidate,
+    ExpenseDraftCreate,
+    ExpenseDraftRead,
+)
 from app.schemas.expense import (
     AllocationRead,
     ExpenseCreate,
@@ -24,10 +34,24 @@ from app.schemas.settlement import (
     SettlementSuggestion,
     SettlementSuggestions,
 )
+from app.schemas.telegram import (
+    TelegramLinkCompleteRead,
+    TelegramLinkCompleteRequest,
+    TelegramLinkStart,
+    TelegramLinkStatus,
+)
 
 __all__ = [
+    "AgentContext",
+    "AgentGroup",
+    "AgentMember",
+    "AgentPreset",
+    "AgentUser",
     "AllocationRead",
+    "DuplicateCandidate",
     "ExpenseCreate",
+    "ExpenseDraftCreate",
+    "ExpenseDraftRead",
     "ExpensePage",
     "ExpensePreview",
     "ExpenseRead",
@@ -51,4 +75,8 @@ __all__ = [
     "SettlementSuggestions",
     "SplitPresetCreate",
     "SplitPresetRead",
+    "TelegramLinkCompleteRead",
+    "TelegramLinkCompleteRequest",
+    "TelegramLinkStart",
+    "TelegramLinkStatus",
 ]
