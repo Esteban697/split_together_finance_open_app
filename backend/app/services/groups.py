@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.core.errors import ConflictError, ForbiddenError, NotFoundError
 from app.db.base import utcnow
-from app.models import Group, GroupMember, User
+from app.models import Expense, Group, GroupMember, User
 from app.schemas.group import GroupCreate, GroupRead, GroupUpdate, MemberRead
 
 
@@ -137,7 +137,15 @@ def update_group(
         group.name = name
 
     currency = changes.get("currency")
-    if isinstance(currency, str):
+    if isinstance(currency, str) and currency != group.currency:
+        has_expenses = session.scalar(
+            select(Expense.id).where(Expense.group_id == group.id).limit(1)
+        )
+        if has_expenses is not None:
+            raise ConflictError(
+                "Group currency cannot change once expenses exist.",
+                code="GROUP_CURRENCY_LOCKED",
+            )
         group.currency = currency
 
     if "description" in changes:

@@ -21,7 +21,8 @@ Backend modules:
 
 ```
 app/auth/      token verification, current-user dependency
-app/models/    SQLAlchemy models (users, groups, group_members, invitations)
+app/domain/    framework-independent split math and domain constants
+app/models/    SQLAlchemy models (users, groups, invitations, expenses and allocations)
 app/schemas/   Pydantic request/response models (camel-free snake_case)
 app/services/  application services; all authorization and state changes live here
 app/api/v1/    thin HTTP routers
@@ -73,20 +74,31 @@ Full stack: `docker compose up --build` (web on :8080, API on :8000). The API co
 - Never remove the last active admin (`409 LAST_ADMIN`).
 - Invitation tokens are generated with `secrets.token_urlsafe(32)`, returned once, and stored
   only as SHA-256 hashes. Single use; default 7 days, capped by settings.
+- Expense financial fields are validated only through `app.domain.splits`; services validate
+  membership and persist the returned snapshot. Equal splits give remainder minor units to
+  the lowest participant UUIDs (`divmod` + ascending UUID); exact shares and payer
+  allocations must total the expense amount.
+- Expense currency must match the group currency; changing the group currency is refused once
+  any expense exists (`409 GROUP_CURRENCY_LOCKED`).
+- Expense creation accepts an optional `Idempotency-Key` UUID header; a replay returns the
+  original expense with `200` instead of `201`. A unique constraint closes the race.
+- Expenses are soft-deleted: rows and allocation snapshots stay, reads return `404`, lists
+  exclude them. Editing replaces payer/share snapshots; never mutate a share in place.
+- Expense lists are cursor paginated; the cursor is opaque and encodes `created_at|id`.
 - Successful responses use `Envelope[T]`: `{"data": ..., "meta": {"request_id": ...}}`.
 - Errors use `{"error": {"code", "message", "details", "request_id"}}`. Raise `AppError`
   subclasses from services; never return raw `HTTPException` from routes. All responses
   carry `X-Request-ID`.
 - Tests use in-memory SQLite with dependency-overridden sessions; production and migrations
-  use PostgreSQL. After changing models, generate a migration and verify
-  `upgrade -> downgrade -> upgrade` against compose Postgres.
+  use PostgreSQL. Split math also has Hypothesis property tests. After changing models,
+  generate a migration and verify `upgrade -> downgrade -> upgrade` against compose Postgres.
 
 ## Non-negotiable domain rules
 
 - Money is integer minor units plus an ISO-4217 currency code. Never binary floating point.
 - Every split method is deterministic, lives in a framework-independent domain service, and is covered by unit/property tests.
-- Sum of allocations always equals the expense amount; remainder distribution is stable and documented.
-- Persisted allocations are immutable snapshots taken at save time.
+- Sum of allocations always equals the expense amount; remainder distribution is stable and documented (lowest participant UUIDs first).
+- Persisted allocations are immutable snapshots taken at save time. Editing an expense replaces the snapshot; it never edits individual shares.
 - Group net balances always sum to zero; no implicit FX conversion.
 - An LLM may interpret intent but must never be the calculation authority. Agent endpoints commit server-validated drafts.
 - API and web client call the same application services; clients never write to the database directly.

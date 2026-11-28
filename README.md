@@ -4,7 +4,7 @@
 
 A self-hosted, mobile-first shared-expense app for trips, households, couples and friend groups — with flexible splitting, deterministic balances and **no payment processing**.
 
-> **Status: M1 — auth, groups and invitations.** The API covers profiles, groups, membership, roles and invite links. The web app is still a shell; the full UI arrives in M5.
+> **Status: M2 — expense basics.** The API covers profiles, groups, invitations, expenses with equal/exact splits, preview, idempotent creation, filters and soft delete. The web app is still a shell; the full UI arrives in M5.
 
 ## Why
 
@@ -13,7 +13,8 @@ SplitTogether replaces the daily-use essentials of Splitwise for a small circle 
 ## Features (target)
 
 - Groups, members, invitations, roles and archived groups
-- Expenses with multiple split methods: equal, exact amounts, percentages, weighted shares and itemized bills
+- Expenses with equal and exact splits, live preview, categories, notes and soft delete
+- Percentage, weighted and itemized splits (arriving in M3)
 - Deterministic balances and suggested settlements
 - A stable JSON API shared by the web app and an optional Telegram assistant
 - Self-hosted and low-cost: containerised API + web, managed Postgres
@@ -86,11 +87,32 @@ Every response uses the envelope `{"data": ..., "meta": {"request_id": ...}}`; e
 | POST | `/api/v1/groups/{group_id}/invitations` | Admin |
 | DELETE | `/api/v1/groups/{group_id}/invitations/{invitation_id}` | Admin |
 | POST | `/api/v1/invitations/{token}/accept` | Authenticated |
+| GET / POST | `/api/v1/groups/{group_id}/expenses` | Member |
+| POST | `/api/v1/groups/{group_id}/expenses/preview` | Member |
+| GET / PATCH / DELETE | `/api/v1/expenses/{expense_id}` | Member / Creator or admin |
 
 Invite tokens are opaque, single-use, stored only as SHA-256 hashes and expire after 7 days
 (configurable up to `INVITATION_MAX_EXPIRY_DAYS`). Non-members receive `404` for group
 resources so private groups do not leak their existence. Removing a member deactivates the
 membership and keeps the historical row.
+
+## Expenses and splits
+
+- Amounts are integer minor units (cents for EUR) with the group's ISO-4217 currency.
+  An expense currency must match the group currency; the group currency locks once any
+  expense exists.
+- `payer_allocations` support one or many payers, but must total the expense amount.
+- **Equal split:** `divmod(amount, participants)`; the remainder cents go to the lowest
+  participant UUIDs, so the result is deterministic and independent of request order.
+- **Exact split:** user-supplied shares must be non-negative and total the expense amount.
+- `POST .../expenses/preview` performs the same validation without persisting anything.
+- Mutating expense requests accept an `Idempotency-Key` UUID header. Replays return the
+  original expense with `200` (first creation is `201`), and a unique constraint guards
+  against concurrent duplicates.
+- Deletion is a soft delete: the row and its allocation snapshots remain, but the expense
+  disappears from reads and lists. Only the creator or a group admin may edit or delete.
+- Expense lists use cursor pagination (`limit`, `cursor`) with filters for category, date
+  range, description text, payer and participant.
 
 ## Local development (without Docker)
 
@@ -122,7 +144,8 @@ cd frontend && npm run lint && npm run build
 ```
 
 Tests use an in-memory SQLite database and mint their own HS256 tokens; they do not need
-Postgres or Supabase. Migrations are verified against Postgres through Docker Compose.
+Postgres or Supabase. Split allocation has Hypothesis property tests in addition to the
+API integration suite. Migrations are verified against Postgres through Docker Compose.
 
 ## Repository layout
 

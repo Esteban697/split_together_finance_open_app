@@ -1,3 +1,11 @@
+from app.schemas.expense import (
+    AllocationRead,
+    ExpenseCreate,
+    ExpensePage,
+    ExpensePreview,
+    ExpenseRead,
+    ExpenseUpdate,
+)
 from app.schemas.group import GroupCreate, GroupRead, GroupUpdate, MemberRead
 from app.schemas.invitation import (
     InvitationAccepted,
@@ -8,6 +16,12 @@ from app.schemas.invitation import (
 from app.schemas.me import MeRead, MeUpdate
 
 __all__ = [
+    "AllocationRead",
+    "ExpenseCreate",
+    "ExpensePage",
+    "ExpensePreview",
+    "ExpenseRead",
+    "ExpenseUpdate",
     "GroupCreate",
     "GroupRead",
     "GroupUpdate",
