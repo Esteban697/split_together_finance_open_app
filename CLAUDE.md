@@ -22,7 +22,7 @@ Backend modules:
 ```
 app/auth/      token verification, current-user dependency
 app/domain/    framework-independent split math and domain constants
-app/models/    SQLAlchemy models (users, groups, invitations, expenses and allocations)
+app/models/    SQLAlchemy models (users, groups, invitations, expenses, allocations, presets)
 app/schemas/   Pydantic request/response models (camel-free snake_case)
 app/services/  application services; all authorization and state changes live here
 app/api/v1/    thin HTTP routers
@@ -78,6 +78,13 @@ Full stack: `docker compose up --build` (web on :8080, API on :8000). The API co
   membership and persist the returned snapshot. Equal splits give remainder minor units to
   the lowest participant UUIDs (`divmod` + ascending UUID); exact shares and payer
   allocations must total the expense amount.
+- Percentage splits use integer basis points totaling 10000; weighted splits use positive
+  weights. Both allocate floors and distribute leftovers by largest fractional remainder,
+  ties broken by lowest UUID. Itemized splits require items to total the expense and split
+  each item equally among its assignees before summing per person.
+- Split presets store a validated split config as JSON, are group-visible, and have unique
+  names per group. Any member may create one; only the creator or a group admin may delete
+  it; archived groups are read-only.
 - Expense currency must match the group currency; changing the group currency is refused once
   any expense exists (`409 GROUP_CURRENCY_LOCKED`).
 - Expense creation accepts an optional `Idempotency-Key` UUID header; a replay returns the

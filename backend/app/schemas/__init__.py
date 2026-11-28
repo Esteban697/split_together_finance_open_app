@@ -14,6 +14,7 @@ from app.schemas.invitation import (
     InvitationRevoked,
 )
 from app.schemas.me import MeRead, MeUpdate
+from app.schemas.preset import SplitPresetCreate, SplitPresetRead
 
 __all__ = [
     "AllocationRead",
@@ -32,4 +33,6 @@ __all__ = [
     "MeRead",
     "MeUpdate",
     "MemberRead",
+    "SplitPresetCreate",
+    "SplitPresetRead",
 ]

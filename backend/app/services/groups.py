@@ -4,7 +4,12 @@ from uuid import UUID
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.core.errors import ConflictError, ForbiddenError, NotFoundError
+from app.core.errors import (
+    ConflictError,
+    ForbiddenError,
+    NotFoundError,
+    ValidationAppError,
+)
 from app.db.base import utcnow
 from app.models import Expense, Group, GroupMember, User
 from app.schemas.group import GroupCreate, GroupRead, GroupUpdate, MemberRead
@@ -113,6 +118,38 @@ def require_membership(
 def ensure_not_archived(group: Group) -> None:
     if group.archived_at is not None:
         raise ConflictError("Group is archived and read-only.", code="GROUP_ARCHIVED")
+
+
+def require_active_members(
+    session: Session,
+    group_id: UUID,
+    user_ids: Sequence[UUID],
+    *,
+    field: str,
+) -> None:
+    """Reject any referenced user who is not an active member of the group."""
+    wanted = set(user_ids)
+    if not wanted:
+        return
+
+    active = set(
+        session.scalars(
+            select(GroupMember.user_id).where(
+                GroupMember.group_id == group_id,
+                GroupMember.user_id.in_(wanted),
+                GroupMember.status == "active",
+            )
+        ).all()
+    )
+    missing = sorted(wanted - active)
+    if missing:
+        raise ValidationAppError(
+            "Every payer and participant must be an active group member.",
+            details=[
+                {"field": field, "reason": "not_a_member", "user_id": str(user_id)}
+                for user_id in missing
+            ],
+        )
 
 
 def get_group_detail(session: Session, group_id: UUID, user: User) -> GroupRead:

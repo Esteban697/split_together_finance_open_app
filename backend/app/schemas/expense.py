@@ -38,7 +38,46 @@ class ExactSplitIn(BaseModel):
     allocations: list[ExactAllocationIn] = Field(min_length=1)
 
 
-SplitIn = Annotated[EqualSplitIn | ExactSplitIn, Field(discriminator="method")]
+class PercentageAllocationIn(BaseModel):
+    user_id: UUID
+    basis_points: int = Field(ge=0, le=10_000)
+
+
+class PercentageSplitIn(BaseModel):
+    method: Literal["percentage"]
+    allocations: list[PercentageAllocationIn] = Field(min_length=1)
+
+
+class WeightedAllocationIn(BaseModel):
+    user_id: UUID
+    weight: int = Field(gt=0, le=1_000_000)
+
+
+class WeightedSplitIn(BaseModel):
+    method: Literal["weighted"]
+    allocations: list[WeightedAllocationIn] = Field(min_length=1)
+
+
+class ItemIn(BaseModel):
+    description: str = Field(min_length=1, max_length=200)
+    amount_minor: int = Field(gt=0, le=10**15)
+    participant_user_ids: list[UUID] = Field(min_length=1)
+
+    @field_validator("description", mode="before")
+    @classmethod
+    def strip_description(cls, value: object) -> object:
+        return _clean_text(value, empty_to_none=False)
+
+
+class ItemizedSplitIn(BaseModel):
+    method: Literal["itemized"]
+    items: list[ItemIn] = Field(min_length=1)
+
+
+SplitIn = Annotated[
+    EqualSplitIn | ExactSplitIn | PercentageSplitIn | WeightedSplitIn | ItemizedSplitIn,
+    Field(discriminator="method"),
+]
 
 
 class ExpenseCreate(BaseModel):

@@ -26,7 +26,7 @@ class Expense(Base):
         CheckConstraint("amount_minor > 0", name="amount_positive"),
         CheckConstraint("length(currency) = 3", name="currency_length"),
         CheckConstraint(
-            "split_method in ('equal', 'exact')",
+            "split_method in ('equal', 'exact', 'percentage', 'weighted', 'itemized')",
             name="split_method_allowed",
         ),
         UniqueConstraint(

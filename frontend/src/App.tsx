@@ -8,7 +8,8 @@ type ApiState =
 const roadmap = [
   { id: 'M0', label: 'Project foundation', state: 'done' },
   { id: 'M1', label: 'Auth, groups and invitations', state: 'done' },
-  { id: 'M2', label: 'Expenses and basic splits', state: 'current' },
+  { id: 'M2', label: 'Expenses and basic splits', state: 'done' },
+  { id: 'M3', label: 'Advanced splitting engine', state: 'current' },
   { id: 'M3', label: 'Advanced splitting engine', state: 'planned' },
   { id: 'M4', label: 'Balances and settlements', state: 'planned' },
   { id: 'M5', label: 'Mobile-first PWA', state: 'planned' },
@@ -97,7 +98,7 @@ function App() {
 
       <main className="mx-auto max-w-3xl px-4 py-14">
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-mint-400">
-          Milestone 2 · expenses and basic splits
+          Milestone 3 · advanced splitting engine
         </p>
         <h1 className="mt-4 text-4xl font-semibold tracking-tight text-white sm:text-5xl">
           Shared expenses. Clear balances.
@@ -170,10 +171,10 @@ function App() {
         </section>
 
         <p className="mt-10 text-xs leading-relaxed text-slate-500">
-          This page is the project shell. The API already supports profiles, groups, invites and
-          expenses with equal or exact splits; balances, the web experience and the Telegram
-          assistant arrive in later milestones. Settlement records describe transfers made
-          elsewhere; SplitTogether never moves money.
+          This page is the project shell. The API already supports profiles, groups, invites,
+          all five split methods and reusable split presets; balances, the web experience and
+          the Telegram assistant arrive in later milestones. Settlement records describe
+          transfers made elsewhere; SplitTogether never moves money.
         </p>
       </main>
     </div>

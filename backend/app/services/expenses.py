@@ -17,8 +17,11 @@ from app.db.base import utcnow
 from app.domain.expenses import EXPENSE_CATEGORIES
 from app.domain.splits import (
     Allocation,
+    ExpenseItem,
+    PercentageAllocation,
     SplitResult,
     SplitValidationError,
+    WeightedAllocation,
     calculate_split,
     validate_payer_allocations,
 )
@@ -33,17 +36,25 @@ from app.models import (
 from app.schemas.expense import (
     AllocationRead,
     EqualSplitIn,
+    ExactSplitIn,
     ExpenseCreate,
     ExpensePage,
     ExpensePreview,
     ExpenseRead,
     ExpenseUpdate,
+    ItemizedSplitIn,
     PayerAllocationIn,
+    PercentageSplitIn,
     PreviewExpense,
     PreviewValidation,
     SplitIn,
+    WeightedSplitIn,
 )
-from app.services.groups import ensure_not_archived, require_membership
+from app.services.groups import (
+    ensure_not_archived,
+    require_active_members,
+    require_membership,
+)
 
 
 def _domain_error(exc: SplitValidationError) -> ValidationAppError:
@@ -73,37 +84,6 @@ def _resolve_currency(group: Group, currency: str | None) -> str:
     return value
 
 
-def _require_active_members(
-    session: Session,
-    group_id: UUID,
-    user_ids: Sequence[UUID],
-    *,
-    field: str,
-) -> None:
-    wanted = set(user_ids)
-    if not wanted:
-        return
-
-    active = set(
-        session.scalars(
-            select(GroupMember.user_id).where(
-                GroupMember.group_id == group_id,
-                GroupMember.user_id.in_(wanted),
-                GroupMember.status == "active",
-            )
-        ).all()
-    )
-    missing = sorted(wanted - active)
-    if missing:
-        raise ValidationAppError(
-            "Every payer and participant must be an active group member.",
-            details=[
-                {"field": field, "reason": "not_a_member", "user_id": str(user_id)}
-                for user_id in missing
-            ],
-        )
-
-
 def _prepare_payers(
     session: Session,
     group_id: UUID,
@@ -121,7 +101,7 @@ def _prepare_payers(
     except SplitValidationError as exc:
         raise _domain_error(exc) from exc
 
-    _require_active_members(
+    require_active_members(
         session,
         group_id,
         [allocation.user_id for allocation in validated],
@@ -144,7 +124,7 @@ def _prepare_split(
                 participant_ids=split.participant_user_ids,
             )
             field = "split.participant_user_ids"
-        else:
+        elif isinstance(split, ExactSplitIn):
             result = calculate_split(
                 amount_minor=amount_minor,
                 method="exact",
@@ -154,10 +134,53 @@ def _prepare_split(
                 ],
             )
             field = "split.allocations"
+        elif isinstance(split, PercentageSplitIn):
+            result = calculate_split(
+                amount_minor=amount_minor,
+                method="percentage",
+                percentage_allocations=[
+                    PercentageAllocation(
+                        user_id=item.user_id,
+                        basis_points=item.basis_points,
+                    )
+                    for item in split.allocations
+                ],
+            )
+            field = "split.allocations"
+        elif isinstance(split, WeightedSplitIn):
+            result = calculate_split(
+                amount_minor=amount_minor,
+                method="weighted",
+                weighted_allocations=[
+                    WeightedAllocation(user_id=item.user_id, weight=item.weight)
+                    for item in split.allocations
+                ],
+            )
+            field = "split.allocations"
+        elif isinstance(split, ItemizedSplitIn):
+            result = calculate_split(
+                amount_minor=amount_minor,
+                method="itemized",
+                items=[
+                    ExpenseItem(
+                        description=item.description,
+                        amount_minor=item.amount_minor,
+                        participant_ids=tuple(item.participant_user_ids),
+                    )
+                    for item in split.items
+                ],
+            )
+            field = "split.items"
+        else:  # pragma: no cover - defensive for future union members
+            raise SplitValidationError(
+                "Unsupported split method.",
+                field="split.method",
+                reason="unsupported_method",
+            )
     except SplitValidationError as exc:
         raise _domain_error(exc) from exc
 
-    _require_active_members(
+    require_active_members(
         session,
         group_id,
         [allocation.user_id for allocation in result.allocations],

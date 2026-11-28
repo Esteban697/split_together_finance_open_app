@@ -654,3 +654,177 @@ def test_allocations_survive_membership_changes(
     }
     assert str(bob.id) in shares
     assert bob_detail.status_code == 404
+
+
+def test_create_percentage_expense(
+    client: TestClient,
+    make_user: Callable[..., ApiUser],
+) -> None:
+    alice = make_user("Alex")
+    bob = make_user("Bob")
+    group_id = create_group(client, alice)
+    add_member(client, alice, bob, group_id)
+    payload = {
+        "description": "Hotel",
+        "amount_minor": 12_000,
+        "category": "travel",
+        "payer_allocations": [{"user_id": str(alice.id), "amount_minor": 12_000}],
+        "split": {
+            "method": "percentage",
+            "allocations": [
+                {"user_id": str(alice.id), "basis_points": 6000},
+                {"user_id": str(bob.id), "basis_points": 4000},
+            ],
+        },
+    }
+
+    status, body = create_expense(client, group_id, alice, payload)
+
+    assert status == 201
+    expense = body["data"]
+    assert expense["split_method"] == "percentage"
+    amounts = {item["user_id"]: item["amount_minor"] for item in expense["allocations"]}
+    assert amounts == {str(alice.id): 7_200, str(bob.id): 4_800}
+
+
+def test_create_weighted_expense(
+    client: TestClient,
+    make_user: Callable[..., ApiUser],
+) -> None:
+    alice = make_user("Alex")
+    bob = make_user("Bob")
+    group_id = create_group(client, alice)
+    add_member(client, alice, bob, group_id)
+    payload = {
+        "description": "Apartment",
+        "amount_minor": 12_000,
+        "category": "housing",
+        "payer_allocations": [{"user_id": str(alice.id), "amount_minor": 12_000}],
+        "split": {
+            "method": "weighted",
+            "allocations": [
+                {"user_id": str(alice.id), "weight": 2},
+                {"user_id": str(bob.id), "weight": 1},
+            ],
+        },
+    }
+
+    status, body = create_expense(client, group_id, alice, payload)
+
+    assert status == 201
+    expense = body["data"]
+    assert expense["split_method"] == "weighted"
+    amounts = {item["user_id"]: item["amount_minor"] for item in expense["allocations"]}
+    assert amounts == {str(alice.id): 8_000, str(bob.id): 4_000}
+
+
+def test_create_itemized_expense(
+    client: TestClient,
+    make_user: Callable[..., ApiUser],
+) -> None:
+    alice = make_user("Alex")
+    bob = make_user("Bob")
+    group_id = create_group(client, alice)
+    add_member(client, alice, bob, group_id)
+    payload = {
+        "description": "Dinner",
+        "amount_minor": 7_400,
+        "category": "food_drink",
+        "payer_allocations": [{"user_id": str(alice.id), "amount_minor": 7_400}],
+        "split": {
+            "method": "itemized",
+            "items": [
+                {
+                    "description": "Paella",
+                    "amount_minor": 4_200,
+                    "participant_user_ids": [str(alice.id), str(bob.id)],
+                },
+                {
+                    "description": "Wine",
+                    "amount_minor": 3_200,
+                    "participant_user_ids": [str(alice.id), str(bob.id)],
+                },
+            ],
+        },
+    }
+
+    status, body = create_expense(client, group_id, alice, payload)
+
+    assert status == 201
+    expense = body["data"]
+    assert expense["split_method"] == "itemized"
+    amounts = {item["user_id"]: item["amount_minor"] for item in expense["allocations"]}
+    assert amounts == {str(alice.id): 3_700, str(bob.id): 3_700}
+
+
+def test_itemized_preview_rejects_item_total_mismatch(
+    client: TestClient,
+    make_user: Callable[..., ApiUser],
+) -> None:
+    alice = make_user("Alex")
+    group_id = create_group(client, alice)
+    payload = {
+        "description": "Dinner",
+        "amount_minor": 7_400,
+        "payer_allocations": [{"user_id": str(alice.id), "amount_minor": 7_400}],
+        "split": {
+            "method": "itemized",
+            "items": [
+                {
+                    "description": "Paella",
+                    "amount_minor": 4_200,
+                    "participant_user_ids": [str(alice.id)],
+                },
+                {
+                    "description": "Wine",
+                    "amount_minor": 2_800,
+                    "participant_user_ids": [str(alice.id)],
+                },
+            ],
+        },
+    }
+
+    response = client.post(
+        f"/api/v1/groups/{group_id}/expenses/preview",
+        json=payload,
+        headers=alice.headers,
+    )
+
+    assert response.status_code == 422
+    error = response.json()["error"]
+    assert any(
+        detail["reason"] == "sum_mismatch" and detail["field"] == "split.items"
+        for detail in error["details"]
+    )
+
+
+def test_percentage_preview_rejects_incomplete_total(
+    client: TestClient,
+    make_user: Callable[..., ApiUser],
+) -> None:
+    alice = make_user("Alex")
+    bob = make_user("Bob")
+    group_id = create_group(client, alice)
+    add_member(client, alice, bob, group_id)
+    payload = {
+        "description": "Hotel",
+        "amount_minor": 12_000,
+        "payer_allocations": [{"user_id": str(alice.id), "amount_minor": 12_000}],
+        "split": {
+            "method": "percentage",
+            "allocations": [
+                {"user_id": str(alice.id), "basis_points": 5000},
+                {"user_id": str(bob.id), "basis_points": 4000},
+            ],
+        },
+    }
+
+    response = client.post(
+        f"/api/v1/groups/{group_id}/expenses/preview",
+        json=payload,
+        headers=alice.headers,
+    )
+
+    assert response.status_code == 422
+    details = response.json()["error"]["details"]
+    assert any(detail["reason"] == "sum_mismatch" for detail in details)
