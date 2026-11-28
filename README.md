@@ -4,7 +4,7 @@
 
 A self-hosted, mobile-first shared-expense app for trips, households, couples and friend groups — with flexible splitting, deterministic balances and **no payment processing**.
 
-> **Status: M6 — Telegram agent readiness.** The app ships the complete web experience plus the service-authenticated agent contract: Telegram account linking, agent context, validated expense drafts, one-time confirm/cancel, duplicate hints and draft expiry. The Telegram bot itself (M7) and production deployment (M8) remain.
+> **Status: M7 — external integration contract validation.** SplitTogether ships the web app, the full expense/split/balance API, and the service-authenticated agent contract consumed by the separate Telegram assistant project. That contract is backed by black-box consumer tests, a committed OpenAPI document, a staging-ready harness and a written handoff. Production deployment and staging validation remain in M8.
 
 ## Screenshots
 
@@ -180,9 +180,14 @@ membership and keeps the historical row.
   Settlement records describe transfers made outside the app.
 - Settlement history is cursor-paginated, newest first.
 
-## Telegram agent integration
+## Telegram agent integration (external assistant)
 
-The agent API is ready for the M7 bot. It uses a distinct service credential, never a user JWT:
+The Telegram assistant is a **separate project** and is not implemented in this repository.
+This repository owns the agent-facing API it consumes; the full handoff is in
+[`docs/agent-integration.md`](docs/agent-integration.md) and the machine-readable contract in
+[`docs/openapi.json`](docs/openapi.json).
+
+The agent API uses a distinct service credential, never a user JWT:
 
 ```
 Authorization: Bearer $AGENT_SERVICE_TOKEN
@@ -203,8 +208,12 @@ X-Telegram-User-Id: 123456789
 - **Confirm/cancel:** `confirm` takes no new financial payload and commits the stored draft,
   using an idempotency key so retries return the original expense. `cancel` is idempotent.
   Confirming after expiry or cancellation is rejected.
+- **Contract validation:** black-box consumer tests simulate the external assistant end to
+  end; `docs/openapi.json` is checked for drift; `scripts/agent_contract_check.py` runs the
+  same flow against local compose or staging.
 - Configure `AGENT_SERVICE_TOKEN` (compose uses a development-only value; production startup
-  refuses it). The Telegram bot itself is implemented in M7.
+  refuses it). The assistant itself lives in its own repository; this repository never adds
+  bot transport, webhook/polling, OCR, LangGraph or chat state.
 
 ## Local development (without Docker)
 
@@ -238,6 +247,8 @@ cd frontend && npm run lint && npm run build
 Tests use an in-memory SQLite database and mint their own HS256 tokens; they do not need
 Postgres or Supabase. Split and balance math have Hypothesis property tests in addition to
 the API integration suite. Migrations are verified against Postgres through Docker Compose.
+The external-assistant contract has a black-box consumer suite in `backend/tests/contract/`,
+an OpenAPI freshness check, and a runnable harness; the staging run is deferred to M8.
 
 The web app was exercised with a Playwright/Edge smoke flow at mobile (390×844) and desktop
 (1280×900) sizes: sign-in, group creation, invite acceptance, expense creation with preview,
@@ -248,8 +259,8 @@ balances, settlement recording and history. Screenshots are in
 
 ```
 backend/     FastAPI app, auth, models, services, tests, Alembic migrations
-frontend/    React PWA shell
-docs/        Project documentation
+frontend/    React PWA
+docs/        Project documentation, agent handoff and OpenAPI contract
 .github/     CI workflow
 ```
 
@@ -264,8 +275,8 @@ docs/        Project documentation
 | M4 | Balances, settlement suggestions and settlement records |
 | M5 | Dashboard, group detail, expense flows, responsive PWA |
 | M6 | Agent API: context, drafts, confirm/cancel, account linking |
-| M7 | Telegram assistant: receipts, natural language, confirmation |
-| M8 | Production deployment, monitoring, backups |
+| M7 | External integration contract validation (assistant lives in a separate repository) |
+| M8 | Production deployment, monitoring, backups, staging validation |
 
 ## Principles
 

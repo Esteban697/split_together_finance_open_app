@@ -15,6 +15,7 @@ from app.services.users import upsert_user
 
 _bearer = HTTPBearer(
     auto_error=False,
+    scheme_name="UserJWT",
     description="Supabase access token (or a local development token).",
 )
 

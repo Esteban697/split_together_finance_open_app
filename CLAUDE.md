@@ -8,6 +8,22 @@ SplitTogether is a self-hosted, mobile-first shared-expense app (PWA + JSON API)
 
 The canonical product/technical specification lives **locally only** as `SplitTogether_Product_Technical_Specification.html` (gitignored). This repository is public: do not commit, quote or derive personal data from it.
 
+## Repository boundary (important)
+
+The Telegram bot / AI expense agent is a **separate project** and is not part of this
+repository. It consumes the API exposed here. Never add Telegram transport, webhook/polling,
+update or message handlers, commands, inline keyboards, chat UI/formatting, LangGraph
+orchestration, receipt OCR/vision workflows or Telegram conversation state to this repository.
+
+This repository owns: the web app/PWA, auth and users, groups, expenses, splitting, balances
+and settlements, persistence, the backend API, agent-facing endpoints (context, drafts,
+confirm/cancel, account linking), and the contract, documentation and tests for that API.
+M7 means **external integration contract validation** — not building the assistant.
+
+The handoff lives in [`docs/agent-integration.md`](docs/agent-integration.md); the generated
+contract is [`docs/openapi.json`](docs/openapi.json); black-box consumer tests are in
+`backend/tests/contract/`.
+
 ## Repository layout
 
 ```
@@ -70,6 +86,8 @@ Backend (run inside `backend/`):
 | Tests | `uv run pytest` |
 | Dev token | `uv run python -m scripts.mint_dev_token --name "Alex" --email alex@example.com` |
 | Migration | `uv run alembic revision --autogenerate -m "..."` then `uv run alembic upgrade head` |
+| Export OpenAPI | `uv run python -m scripts.export_openapi` (add `--check` to verify) |
+| Agent contract check | `uv run python -m scripts.agent_contract_check --agent-token "$AGENT_SERVICE_TOKEN" --telegram-id <id> --user-token "$USER_JWT" --api-url http://localhost:8080/api/v1` |
 
 Alembic reads `DATABASE_URL` and `AUTH_JWT_SECRET` from the environment / `.env`; running a
 migration therefore needs valid auth settings. For local compose use
@@ -170,6 +188,9 @@ Full stack: `docker compose up --build` (web on :8080, API on :8000). The API co
 ## Workflow
 
 - Implement one milestone at a time (M0–M8, see README). Do not jump ahead.
+- M7 is contract validation for the external assistant, not the assistant itself. If a task
+  involves Telegram message handling, OCR, LangGraph or chat state, it belongs in the other
+  repository. Keep this API stable instead.
 - Before coding: inspect the repo, present the milestone plan and the files likely to change.
 - At milestone end: summarize changed files, tests run, known issues and next milestone — then wait for approval.
 - Ask before adding major dependencies or changing architecture.

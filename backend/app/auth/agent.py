@@ -14,6 +14,7 @@ from app.services.telegram import resolve_telegram_user
 
 _agent_bearer = HTTPBearer(
     auto_error=False,
+    scheme_name="AgentServiceToken",
     description="Service-to-service token for the Telegram agent integration.",
 )
 
