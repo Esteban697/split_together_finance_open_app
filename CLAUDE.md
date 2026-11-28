@@ -11,10 +11,21 @@ The canonical product/technical specification lives **locally only** as `SplitTo
 ## Repository layout
 
 ```
-backend/   FastAPI app (app/), tests/, Alembic migrations
+backend/   FastAPI app, auth, models, services, tests, Alembic migrations, dev scripts
 frontend/  React + TypeScript + Vite + Tailwind PWA
 docs/      Public documentation
 .github/   CI workflows
+```
+
+Backend modules:
+
+```
+app/auth/      token verification, current-user dependency
+app/models/    SQLAlchemy models (users, groups, group_members, invitations)
+app/schemas/   Pydantic request/response models (camel-free snake_case)
+app/services/  application services; all authorization and state changes live here
+app/api/v1/    thin HTTP routers
+app/core/      settings, error types, response envelope
 ```
 
 ## Commands
@@ -29,7 +40,12 @@ Backend (run inside `backend/`):
 | Format check | `uv run ruff format --check .` |
 | Type check | `uv run mypy` |
 | Tests | `uv run pytest` |
+| Dev token | `uv run python -m scripts.mint_dev_token --name "Alex" --email alex@example.com` |
 | Migration | `uv run alembic revision --autogenerate -m "..."` then `uv run alembic upgrade head` |
+
+Alembic reads `DATABASE_URL` and `AUTH_JWT_SECRET` from the environment / `.env`; running a
+migration therefore needs valid auth settings. For local compose use
+`postgresql+psycopg://splittogether:splittogether_dev@localhost:5432/splittogether`.
 
 Frontend (run inside `frontend/`):
 
@@ -37,10 +53,33 @@ Frontend (run inside `frontend/`):
 | ---- | ------- |
 | Install deps | `npm ci` (or `npm install` when changing deps) |
 | Dev server | `npm run dev` |
-| Lint | `npm run lint` |
+| Lint | `npm run lint` (oxlint) |
 | Build | `npm run build` |
 
-Full stack: `docker compose up --build` (web on :8080, API on :8000).
+Full stack: `docker compose up --build` (web on :8080, API on :8000). The API container runs
+`alembic upgrade head` before starting.
+
+## Authentication and API conventions
+
+- Auth is Supabase-compatible JWT verification: HS256 with `AUTH_JWT_SECRET` locally, or
+  asymmetric keys via `AUTH_JWKS_URL` in production. Exactly one must be configured.
+- `get_current_user` verifies signature, issuer, audience and expiry, requires a UUID `sub`,
+  and upserts the local profile. Never trust user ids from request bodies.
+- Group access goes through `services.groups.require_membership`. Non-members receive
+  `404 GROUP_NOT_FOUND` so resource existence does not leak; role failures are `403`.
+- Admin-only: group settings, archive, invitations (create/revoke), member removal.
+- Archived groups are read-only; mutations raise `409 GROUP_ARCHIVED`.
+- Removing a member sets `status=removed` and keeps the row; never delete history.
+- Never remove the last active admin (`409 LAST_ADMIN`).
+- Invitation tokens are generated with `secrets.token_urlsafe(32)`, returned once, and stored
+  only as SHA-256 hashes. Single use; default 7 days, capped by settings.
+- Successful responses use `Envelope[T]`: `{"data": ..., "meta": {"request_id": ...}}`.
+- Errors use `{"error": {"code", "message", "details", "request_id"}}`. Raise `AppError`
+  subclasses from services; never return raw `HTTPException` from routes. All responses
+  carry `X-Request-ID`.
+- Tests use in-memory SQLite with dependency-overridden sessions; production and migrations
+  use PostgreSQL. After changing models, generate a migration and verify
+  `upgrade -> downgrade -> upgrade` against compose Postgres.
 
 ## Non-negotiable domain rules
 
@@ -55,8 +94,8 @@ Full stack: `docker compose up --build` (web on :8080, API on :8000).
 ## Public repository hygiene
 
 - Never commit `.env`, credentials, tokens, Supabase service keys, Telegram IDs/chat content or receipt images with personal data.
-- Keep `.env.example` limited to placeholder values.
-- Test fixtures use `example.com` emails and generic names (Alex, Sam, Jordan). No real people, amounts or receipts.
+- Keep `.env.example` limited to placeholder values; the committed dev JWT secret is local-only and production startup rejects it.
+- Test fixtures use `example.com` emails and generic names (Alex, Bob, Sam). No real people, amounts or receipts.
 - Do not log tokens, receipt payloads or chat content. Request IDs are fine.
 
 ## Workflow

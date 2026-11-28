@@ -6,8 +6,8 @@ type ApiState =
   | { status: 'offline' }
 
 const roadmap = [
-  { id: 'M0', label: 'Project foundation', state: 'current' },
-  { id: 'M1', label: 'Auth, groups and invitations', state: 'planned' },
+  { id: 'M0', label: 'Project foundation', state: 'done' },
+  { id: 'M1', label: 'Auth, groups and invitations', state: 'current' },
   { id: 'M2', label: 'Expenses and basic splits', state: 'planned' },
   { id: 'M3', label: 'Advanced splitting engine', state: 'planned' },
   { id: 'M4', label: 'Balances and settlements', state: 'planned' },
@@ -97,7 +97,7 @@ function App() {
 
       <main className="mx-auto max-w-3xl px-4 py-14">
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-mint-400">
-          Milestone 0 · project foundation
+          Milestone 1 · auth, groups and invitations
         </p>
         <h1 className="mt-4 text-4xl font-semibold tracking-tight text-white sm:text-5xl">
           Shared expenses. Clear balances.
@@ -146,12 +146,22 @@ function App() {
                   className={`inline-flex w-9 justify-center rounded-md px-1.5 py-0.5 font-mono text-xs ${
                     item.state === 'current'
                       ? 'bg-mint-400/15 text-mint-400'
-                      : 'bg-white/5 text-slate-500'
+                      : item.state === 'done'
+                        ? 'bg-white/5 text-mint-400/70'
+                        : 'bg-white/5 text-slate-500'
                   }`}
                 >
                   {item.id}
                 </span>
-                <span className={item.state === 'current' ? 'text-white' : 'text-slate-400'}>
+                <span
+                  className={
+                    item.state === 'current'
+                      ? 'text-white'
+                      : item.state === 'done'
+                        ? 'text-slate-300'
+                        : 'text-slate-400'
+                  }
+                >
                   {item.label}
                 </span>
               </li>
@@ -160,9 +170,10 @@ function App() {
         </section>
 
         <p className="mt-10 text-xs leading-relaxed text-slate-500">
-          This page is the M0 shell. Expense entry, balances and the Telegram assistant arrive in
-          later milestones. Settlement records describe transfers made elsewhere; SplitTogether
-          never moves money.
+          This page is the project shell. The API already supports profiles, groups, roles and
+          invite links; expense entry, balances and the Telegram assistant arrive in later
+          milestones. Settlement records describe transfers made elsewhere; SplitTogether never
+          moves money.
         </p>
       </main>
     </div>

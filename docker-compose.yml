@@ -22,6 +22,10 @@ services:
       APP_ENV: development
       DATABASE_URL: postgresql+psycopg://splittogether:splittogether_dev@db:5432/splittogether
       CORS_ORIGINS: '["http://localhost:5173","http://localhost:8080"]'
+      # Development-only auth settings; never reuse outside local compose.
+      AUTH_ISSUER: splittogether-dev
+      AUTH_AUDIENCE: splittogether-local
+      AUTH_JWT_SECRET: dev-only-splittogether-jwt-secret-change-me-please
     ports:
       - "8000:8080"
     depends_on:
