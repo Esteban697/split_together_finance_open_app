@@ -125,7 +125,8 @@ jobs:
           set -euo pipefail
           curl -fsS --retry 5 --retry-delay 4 "https://$HOSTING_SITE.web.app/" > /dev/null
           curl -fsS --retry 5 --retry-delay 4 "https://$HOSTING_SITE.web.app/api/v1" \
-            | python -c 'import json,sys; body=json.load(sys.stdin)["data"]; assert body["api"] == "v1"'
+            | python -c 'import json,sys; assert json.load(sys.stdin)["api"] == "v1"'
           test "$(curl -s -o /dev/null -w '%{http_code}' "https://$HOSTING_SITE.web.app/api/v1/me")" = "401"
           curl -fsS "https://splittogether-api-481920773593.$REGION.run.app/health" \
             | python -c 'import json,sys; assert json.load(sys.stdin)["status"] == "ok"'
+          test "$(curl -s -o /dev/null -w '%{http_code}' "https://splittogether-api-481920773593.$REGION.run.app/docs")" = "404"
