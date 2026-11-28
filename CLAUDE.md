@@ -93,6 +93,8 @@ Backend (run inside `backend/`):
 Alembic reads `DATABASE_URL` and `AUTH_JWT_SECRET` from the environment / `.env`; running a
 migration therefore needs valid auth settings. For local compose use
 `postgresql+psycopg://splittogether:splittogether_dev@localhost:5432/splittogether`.
+For Neon, set `DATABASE_URL_UNPOOLED` for migrations and keep the pooled `DATABASE_URL` for
+the API.
 
 Frontend (run inside `frontend/`):
 

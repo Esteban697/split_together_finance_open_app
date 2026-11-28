@@ -29,6 +29,12 @@ services:
       AUTH_JWT_SECRET: dev-only-splittogether-jwt-secret-change-me-please
       # Development-only agent token for the Telegram integration.
       AGENT_SERVICE_TOKEN: dev-only-splittogether-agent-token-change-me
+    command:
+      [
+        "sh",
+        "-c",
+        "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port 8080",
+      ]
     ports:
       - "8000:8080"
     depends_on:
