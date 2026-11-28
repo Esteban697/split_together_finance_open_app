@@ -29,6 +29,10 @@ dist/
 # Docker / local data
 pgdata/
 
+# Firebase CLI / Hosting
+.firebase/
+firebase-debug.log
+
 # Editors and OS
 .DS_Store
 Thumbs.db
