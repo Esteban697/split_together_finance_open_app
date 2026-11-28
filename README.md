@@ -47,7 +47,7 @@ docker compose up --build
 
 - Web: <http://localhost:8080>
 - API docs: <http://localhost:8000/docs>
-- Health: <http://localhost:8000/healthz>
+- Health: <http://localhost:8000/health>
 
 The API runs pending migrations on start. The compose file uses **development-only** database and JWT credentials. Never reuse them anywhere real.
 

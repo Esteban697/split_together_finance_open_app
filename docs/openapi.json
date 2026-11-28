@@ -4238,10 +4238,10 @@
         ]
       }
     },
-    "/healthz": {
+    "/health": {
       "get": {
         "description": "Liveness probe used by Docker and Cloud Run.",
-        "operationId": "healthz_healthz_get",
+        "operationId": "health_health_get",
         "responses": {
           "200": {
             "content": {
@@ -4250,7 +4250,7 @@
                   "additionalProperties": {
                     "type": "string"
                   },
-                  "title": "Response Healthz Healthz Get",
+                  "title": "Response Health Health Get",
                   "type": "object"
                 }
               }
@@ -4258,7 +4258,7 @@
             "description": "Successful Response"
           }
         },
-        "summary": "Healthz",
+        "summary": "Health",
         "tags": [
           "health"
         ]

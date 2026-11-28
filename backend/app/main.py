@@ -115,8 +115,8 @@ def create_app() -> FastAPI:
 
     app.include_router(api_v1_router, prefix=settings.api_v1_prefix)
 
-    @app.get("/healthz", tags=["health"])
-    def healthz() -> dict[str, str]:
+    @app.get("/health", tags=["health"])
+    def health() -> dict[str, str]:
         """Liveness probe used by Docker and Cloud Run."""
         return {"status": "ok"}
 
