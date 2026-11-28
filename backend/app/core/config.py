@@ -28,7 +28,7 @@ class Settings(BaseSettings):
         "postgresql+psycopg://splittogether:splittogether_dev@localhost:5432/splittogether"
     )
     # Optional direct (unpooled) URL for Alembic; Neon's pooled endpoint is for app traffic.
-    database_unpooled_url: str | None = None
+    database_url_unpooled: str | None = None
     database_pool_size: int = Field(default=2, ge=1, le=10)
     database_pool_recycle_seconds: int = Field(default=300, ge=60, le=3600)
     database_connect_timeout_seconds: int = Field(default=10, ge=1, le=60)

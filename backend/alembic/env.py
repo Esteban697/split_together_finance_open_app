@@ -15,7 +15,7 @@ if config.config_file_name is not None:
 settings = get_settings()
 # Migrations use the direct/unpooled URL when configured (required for Neon),
 # so alembic.ini never contains credentials.
-migration_url = settings.database_unpooled_url or settings.database_url
+migration_url = settings.database_url_unpooled or settings.database_url
 config.set_main_option("sqlalchemy.url", migration_url.replace("%", "%%"))
 
 # Import every model module here (or in app.models) as models are added so
