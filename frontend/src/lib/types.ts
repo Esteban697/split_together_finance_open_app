@@ -15,6 +15,17 @@ export interface MeUpdate {
   default_currency?: string
 }
 
+export interface TelegramLinkStart {
+  token: string
+  expires_at: string
+}
+
+export interface TelegramLinkStatus {
+  linked: boolean
+  telegram_id: number | null
+  linked_at: string | null
+}
+
 export interface Group {
   id: string
   name: string

@@ -17,6 +17,8 @@ import type {
   SettlementCreate,
   SettlementPage,
   SettlementSuggestions,
+  TelegramLinkStart,
+  TelegramLinkStatus,
 } from './types'
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? '/api/v1'
@@ -216,6 +218,21 @@ export const api = {
       token,
       method: 'POST',
       body,
+    }),
+
+  getTelegramLinkStatus: (token: string) =>
+    request<TelegramLinkStatus>('/integrations/telegram/link/status', { token }),
+
+  startTelegramLink: (token: string) =>
+    request<TelegramLinkStart>('/integrations/telegram/link/start', {
+      token,
+      method: 'POST',
+    }),
+
+  unlinkTelegram: (token: string) =>
+    request<TelegramLinkStatus>('/integrations/telegram/link', {
+      token,
+      method: 'DELETE',
     }),
 }
 
