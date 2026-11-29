@@ -44,7 +44,7 @@ export function Button({
 }
 
 const INPUT_CLASS =
-  'w-full rounded-xl border border-white/10 bg-night-900 px-3 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-mint-400 focus:outline-none focus:ring-2 focus:ring-mint-400/20'
+  'w-full rounded-xl border border-white/10 bg-night-900 px-3 py-2.5 text-base text-white placeholder:text-slate-500 focus:border-mint-400 focus:outline-none focus:ring-2 focus:ring-mint-400/20'
 
 export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElement>) {
   return <input className={cn(INPUT_CLASS, className)} {...props} />
