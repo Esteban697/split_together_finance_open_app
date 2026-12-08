@@ -90,7 +90,8 @@ export const en = {
   'alerts.budgetEndingToday': "{group}'s budget period ends today.",
   'alerts.inactiveOpenBalance':
     '{group} has an open balance with no activity for {days} days.',
-  'alerts.newActivity': '{count} new updates in {group}.',
+  'alerts.newActivityOne': '1 new update in {group}.',
+  'alerts.newActivityOther': '{count} new updates in {group}.',
 
   'intelligence.title': 'Group intelligence',
   'intelligence.pulse.archived': 'Archived',
@@ -528,7 +529,8 @@ export const es: Record<TranslationKey, string> = {
     'El período de presupuesto de {group} termina hoy.',
   'alerts.inactiveOpenBalance':
     '{group} tiene un saldo pendiente sin actividad desde hace {days} días.',
-  'alerts.newActivity': '{count} novedades en {group}.',
+  'alerts.newActivityOne': '1 novedad en {group}.',
+  'alerts.newActivityOther': '{count} novedades en {group}.',
 
   'intelligence.title': 'Inteligencia del grupo',
   'intelligence.pulse.archived': 'Archivado',

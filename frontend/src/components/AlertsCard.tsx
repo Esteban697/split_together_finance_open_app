@@ -82,10 +82,15 @@ export function AlertsCard() {
           days: Number(params.days ?? 0),
         })
       case 'new_activity':
-        return t('alerts.newActivity', {
-          group: alert.group_name,
-          count: Number(params.count ?? 0),
-        })
+        return t(
+          Number(params.count) === 1
+            ? 'alerts.newActivityOne'
+            : 'alerts.newActivityOther',
+          {
+            group: alert.group_name,
+            count: Number(params.count ?? 0),
+          },
+        )
     }
   }
 
