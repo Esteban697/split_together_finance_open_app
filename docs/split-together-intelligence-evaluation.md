@@ -1,8 +1,9 @@
 # SplitTogether Intelligence — evaluation and proposed roadmap
 
-Status: **evaluation complete. Slice 1 (deterministic Group Intelligence) was approved and
-implemented; later slices remain unapproved.** This document records the original evaluation
-and the approved first scope.
+Status: **Slice 1 implemented. Slice 2 implemented with deterministic suggestions and an
+optional Ollama Cloud category path; the model path is disabled until credentials, model and
+cost controls are configured.** This document records the original evaluation and the approved
+scope.
 
 ## 1. Executive recommendation
 

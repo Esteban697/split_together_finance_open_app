@@ -255,7 +255,37 @@ curl -s -o /dev/null -w '%{http_code}\n' https://splittogether-api-481920773593.
 Also sign in through the web app with a real Firebase user, create a group and expense, and
 confirm balances. See [operations.md](operations.md) for the full validation checklist.
 
-## 9. Local development after cloning
+## 9. Optional expense-intelligence model
+
+Expense suggestions work without a model: category rules, duplicate warnings and split-preset
+suggestions are deterministic. Ollama Cloud is optional and disabled by default. It may only
+classify an expense description into the existing category enum; it never calculates amounts,
+splits, balances or settlements.
+
+Before enabling it, verify the Ollama Cloud plan, model availability, pricing, rate limits and
+data-processing terms. Do not enable it under the current €0 target without an explicit cost
+ceiling.
+
+```bash
+# Store the key without echoing it.
+gcloud secrets create splittogether-ollama-api-key --replication-policy=automatic
+gcloud secrets versions add splittogether-ollama-api-key --data-file=/secure/ollama-key.txt
+gcloud secrets add-iam-policy-binding splittogether-ollama-api-key \
+  --member=serviceAccount:splittogether-api@split-together-app.iam.gserviceaccount.com \
+  --role=roles/secretmanager.secretAccessor
+
+# Enable the model on the API service.
+gcloud run services update splittogether-api \
+  --region=europe-west1 \
+  --update-env-vars=INTELLIGENCE_LLM_ENABLED=true,OLLAMA_MODEL=<model>,OLLAMA_BASE_URL=https://ollama.com \
+  --update-secrets=OLLAMA_API_KEY=splittogether-ollama-api-key:latest
+```
+
+`OLLAMA_TIMEOUT_SECONDS` defaults to 3 seconds. Any timeout, malformed response or unavailable
+provider falls back to category rules and never blocks expense entry. Set
+`INTELLIGENCE_LLM_ENABLED=false` to return to deterministic-only behavior.
+
+## 10. Local development after cloning
 
 ```bash
 cp .env.example backend/.env       # edit for local values

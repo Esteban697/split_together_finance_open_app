@@ -34,6 +34,8 @@ SplitTogether replaces the daily-use essentials of Splitwise for a small circle 
 - Expenses with equal, exact, percentage, weighted and itemized splits, live preview, categories, notes and soft delete
 - Reusable split presets per group
 - Deterministic group intelligence: pulse and factual insights on each group page
+- Expense suggestions: category rules, duplicate warnings and group split presets; optional
+  Ollama Cloud category classification behind a feature flag
 - Deterministic balances, greedy settlement suggestions and settlement history
 - Service-authenticated Telegram agent API: linked context, validated expense drafts, one-time confirm/cancel and account linking
 - A stable JSON API shared by the web app and an optional Telegram assistant
