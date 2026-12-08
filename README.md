@@ -31,6 +31,8 @@ SplitTogether replaces the daily-use essentials of Splitwise for a small circle 
 
 - Groups, members, invitations, roles and archived groups
 - English and Latin American Spanish UI, with a header flag toggle and persisted preference
+- Optional group budgets and start/end dates, with deterministic budget progress and
+  spending forecasts
 - Expenses with equal, exact, percentage, weighted and itemized splits, live preview, categories, notes and soft delete
 - Reusable split presets per group, created from the expense form and managed in group
   settings

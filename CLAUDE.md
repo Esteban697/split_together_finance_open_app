@@ -132,10 +132,12 @@ Terraform:
 - Production disables `/docs`, `/redoc` and `/openapi.json`; `/health` is the liveness route.
 - Group intelligence facts are deterministic and read-only. The group recap may add a short
   AI-written qualitative narrative, but it receives only validated facts and never receives
-  or calculates amounts, counts, percentages or settlement values. Expense suggestions are
-  advisory: category rules, duplicate warnings and split presets work without a model. The
-  optional Ollama Cloud classifier is disabled by default (`INTELLIGENCE_LLM_ENABLED=false`),
-  never performs financial arithmetic, and must fall back cleanly when unavailable.
+  or calculates amounts, counts, percentages or settlement values. Group budgets and optional
+  start/end dates feed a deterministic forecast; the model must never calculate it.
+  Expense suggestions are advisory: category rules, duplicate warnings and split presets work
+  without a model. The optional Ollama Cloud classifier is disabled by default
+  (`INTELLIGENCE_LLM_ENABLED=false`), never performs financial arithmetic, and must fall back
+  cleanly when unavailable.
 - Deployment details and runbooks: `docs/deployment/`.
 
 ## Authentication and API conventions

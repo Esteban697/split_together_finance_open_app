@@ -1,9 +1,9 @@
 # SplitTogether Intelligence — evaluation and proposed roadmap
 
-Status: **Slice 1, Slice 2, Slice 3 and Group Recap (deterministic facts plus optional AI
-narrative) implemented.** The optional Ollama Cloud category path is enabled in production
-with a validated fallback. This document records the original evaluation and the approved
-scope.
+Status: **Slice 1, Slice 2, Slice 3, Group Recap with AI narrative, and Slice 4 (group budget,
+timeframe and deterministic forecast) implemented.** The optional Ollama Cloud path is enabled
+in production with validated fallbacks. This document records the original evaluation and the
+approved scope.
 
 ## 1. Executive recommendation
 
