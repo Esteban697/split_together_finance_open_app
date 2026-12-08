@@ -402,8 +402,82 @@ def test_empty_group_recap_is_explicit(
     assert data["top_category"] is None
     assert data["top_contributor"] is None
     assert data["settled"] is True
+    assert data["forecast"] is None
     assert data["narrative"] is None
     assert data["narrative_source"] is None
+
+
+def test_recap_includes_a_deterministic_budget_forecast(
+    client: TestClient,
+    make_user: Callable[..., ApiUser],
+) -> None:
+    alice = make_user("Alex")
+    group_id = create_group(client, alice)
+    today = date.today()
+    updated = client.patch(
+        f"/api/v1/groups/{group_id}",
+        json={
+            "budget_minor": 10_000,
+            "start_date": (today - timedelta(days=4)).isoformat(),
+            "end_date": (today + timedelta(days=5)).isoformat(),
+        },
+        headers=alice.headers,
+    )
+    assert updated.status_code == 200, updated.text
+    create_expense(
+        client,
+        group_id,
+        alice,
+        amount_minor=5_000,
+        participants=[alice],
+        payer=alice,
+        category="food_drink",
+        description="Budget dinner",
+        expense_date=today,
+    )
+
+    data = get_recap(client, group_id, alice)
+
+    assert data["forecast"]["status"] == "on_track"
+    assert data["forecast"]["budget_minor"] == 10_000
+    assert data["forecast"]["spent_minor"] == 5_000
+    assert data["forecast"]["remaining_minor"] == 5_000
+    assert data["forecast"]["percent_used"] == 50
+    assert data["forecast"]["elapsed_days"] == 5
+    assert data["forecast"]["total_days"] == 10
+    assert data["forecast"]["projected_total_minor"] == 10_000
+    assert data["forecast"]["projected_over_under_minor"] == 0
+
+
+def test_recap_budget_without_dates_is_budget_only(
+    client: TestClient,
+    make_user: Callable[..., ApiUser],
+) -> None:
+    alice = make_user("Alex")
+    group_id = create_group(client, alice)
+    updated = client.patch(
+        f"/api/v1/groups/{group_id}",
+        json={"budget_minor": 10_000},
+        headers=alice.headers,
+    )
+    assert updated.status_code == 200, updated.text
+    create_expense(
+        client,
+        group_id,
+        alice,
+        amount_minor=2_000,
+        participants=[alice],
+        payer=alice,
+        category="food_drink",
+        description="Budget lunch",
+        expense_date=date.today(),
+    )
+
+    data = get_recap(client, group_id, alice)
+
+    assert data["forecast"]["status"] == "budget_only"
+    assert data["forecast"]["percent_used"] == 20
+    assert data["forecast"]["projected_total_minor"] is None
 
 
 def test_non_member_cannot_read_recap(

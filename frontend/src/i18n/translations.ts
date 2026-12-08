@@ -106,6 +106,16 @@ export const en = {
   'recap.contributor': '{name} paid the most ({amount}).',
   'recap.settled': 'Everyone is settled up.',
   'recap.openBalance': 'The group has an open balance.',
+  'recap.budget': 'Budget',
+  'recap.budgetUsed': '{percent}% used · {amount} remaining',
+  'recap.budgetOver': '{percent}% used · {amount} over budget',
+  'recap.forecastBudgetOnly': 'Add start and end dates to see a spending forecast.',
+  'recap.forecastNotStarted': 'The budget period starts on {date}.',
+  'recap.forecastInsufficient': 'Add expenses to generate a forecast.',
+  'recap.forecastOnTrack': 'Current pace is projected to finish within budget.',
+  'recap.forecastOver': 'Current pace is projected to exceed budget by {amount}.',
+  'recap.forecastCompleted': 'Final spend: {amount}.',
+  'recap.projected': 'Projected final spend: {amount}.',
 
   'groups.title': 'Groups',
   'groups.newGroup': 'New group',
@@ -282,6 +292,14 @@ export const en = {
   'settings.description': 'Description',
   'settings.currencyHint':
     'The currency locks once expenses exist; the API refuses changes after that.',
+  'settings.budgetLabel': 'Budget',
+  'settings.budgetHint': 'Optional total budget in {currency}.',
+  'settings.startDate': 'Start date',
+  'settings.endDate': 'End date',
+  'settings.timeframeHint':
+    'Optional. Set both dates to enable a spending forecast.',
+  'settings.invalidBudget': 'Enter a valid budget amount.',
+  'settings.invalidDates': 'The end date must be on or after the start date.',
   'settings.save': 'Save changes',
   'settings.archivedReadOnly': 'This group is archived and read-only.',
   'settings.inviteTitle': 'Invite people',
@@ -498,6 +516,19 @@ export const es: Record<TranslationKey, string> = {
   'recap.contributor': '{name} es quien más pagó ({amount}).',
   'recap.settled': 'Todos están al día.',
   'recap.openBalance': 'El grupo tiene un saldo pendiente.',
+  'recap.budget': 'Presupuesto',
+  'recap.budgetUsed': '{percent}% usado · quedan {amount}',
+  'recap.budgetOver': '{percent}% usado · {amount} sobre el presupuesto',
+  'recap.forecastBudgetOnly':
+    'Configura fechas de inicio y fin para ver una previsión de gastos.',
+  'recap.forecastNotStarted': 'El período del presupuesto comienza el {date}.',
+  'recap.forecastInsufficient': 'Agrega gastos para generar una previsión.',
+  'recap.forecastOnTrack':
+    'Al ritmo actual, se proyecta terminar dentro del presupuesto.',
+  'recap.forecastOver':
+    'Al ritmo actual, se proyecta superar el presupuesto en {amount}.',
+  'recap.forecastCompleted': 'Gasto final: {amount}.',
+  'recap.projected': 'Gasto final proyectado: {amount}.',
 
   'groups.title': 'Grupos',
   'groups.newGroup': 'Nuevo grupo',
@@ -676,6 +707,14 @@ export const es: Record<TranslationKey, string> = {
   'settings.description': 'Descripción',
   'settings.currencyHint':
     'La moneda se bloquea cuando existen gastos; la API rechaza cambios después de eso.',
+  'settings.budgetLabel': 'Presupuesto',
+  'settings.budgetHint': 'Presupuesto total opcional en {currency}.',
+  'settings.startDate': 'Fecha de inicio',
+  'settings.endDate': 'Fecha de fin',
+  'settings.timeframeHint':
+    'Opcional. Configura ambas fechas para habilitar una previsión de gastos.',
+  'settings.invalidBudget': 'Ingresa un monto de presupuesto válido.',
+  'settings.invalidDates': 'La fecha de fin debe ser igual o posterior a la de inicio.',
   'settings.save': 'Guardar cambios',
   'settings.archivedReadOnly': 'Este grupo está archivado y es de solo lectura.',
   'settings.inviteTitle': 'Invitar personas',

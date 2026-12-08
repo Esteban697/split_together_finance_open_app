@@ -1,5 +1,6 @@
 """Group recap: a deterministic summary plus optional qualitative AI wording."""
 
+from dataclasses import asdict
 from typing import Literal
 from uuid import UUID
 
@@ -8,12 +9,15 @@ from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.db.base import utcnow
+from app.domain.forecast import calculate_forecast
 from app.models import Expense, User
 from app.schemas.recap import (
+    GroupForecastRead,
     GroupRecapRead,
     RecapCategory,
     RecapContributor,
 )
+from app.services.groups import require_membership
 from app.services.intelligence import get_group_intelligence
 from app.services.ollama import OllamaRecapSuggester
 
@@ -61,6 +65,25 @@ STATE_LABELS: dict[str, dict[str, str]] = {
     },
 }
 
+FORECAST_LABELS: dict[str, dict[str, str]] = {
+    "en": {
+        "budget_only": "Budget only",
+        "not_started": "Not started",
+        "insufficient_data": "Not enough spending data",
+        "on_track": "On track",
+        "over_budget": "Over budget",
+        "completed": "Completed",
+    },
+    "es": {
+        "budget_only": "Solo presupuesto",
+        "not_started": "Sin comenzar",
+        "insufficient_data": "Datos de gasto insuficientes",
+        "on_track": "Dentro del presupuesto",
+        "over_budget": "Sobre el presupuesto",
+        "completed": "Finalizado",
+    },
+}
+
 
 def get_group_recap(
     session: Session,
@@ -69,6 +92,7 @@ def get_group_recap(
     *,
     language: Literal["en", "es"] = "en",
 ) -> GroupRecapRead:
+    group, _ = require_membership(session, group_id, user)
     intelligence = get_group_intelligence(session, group_id, user)
     group_id = intelligence.group_id
 
@@ -108,6 +132,15 @@ def get_group_recap(
                 amount_minor=amount_minor,
             )
 
+    forecast_result = calculate_forecast(
+        budget_minor=group.budget_minor,
+        spent_minor=intelligence.pulse.total_spend_minor,
+        start_date=group.start_date,
+        end_date=group.end_date,
+        today=utcnow().date(),
+    )
+    forecast = GroupForecastRead(**asdict(forecast_result)) if forecast_result is not None else None
+
     narrative = None
     if intelligence.pulse.expense_count > 0:
         settings = get_settings()
@@ -126,6 +159,8 @@ def get_group_recap(
             }
             if intelligence.pulse.state == "archived":
                 facts["archived"] = True
+            if forecast is not None:
+                facts["budget_status"] = FORECAST_LABELS[language][forecast.status]
             narrative = OllamaRecapSuggester(settings).suggest(facts, language)
 
     return GroupRecapRead(
@@ -140,6 +175,7 @@ def get_group_recap(
         top_category=top_category,
         top_contributor=top_contributor,
         settled=intelligence.pulse.settled,
+        forecast=forecast,
         narrative=narrative,
         narrative_source="ai" if narrative is not None else None,
     )

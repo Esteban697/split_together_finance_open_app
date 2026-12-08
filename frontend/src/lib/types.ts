@@ -76,8 +76,30 @@ export interface GroupRecap {
   top_category: RecapCategory | null
   top_contributor: RecapContributor | null
   settled: boolean
+  forecast: GroupForecast | null
   narrative: string | null
   narrative_source: 'ai' | null
+}
+
+export interface GroupForecast {
+  status:
+    | 'budget_only'
+    | 'not_started'
+    | 'insufficient_data'
+    | 'on_track'
+    | 'over_budget'
+    | 'completed'
+  budget_minor: number
+  spent_minor: number
+  remaining_minor: number
+  percent_used: number
+  start_date: string | null
+  end_date: string | null
+  elapsed_days: number | null
+  total_days: number | null
+  average_daily_minor: number | null
+  projected_total_minor: number | null
+  projected_over_under_minor: number | null
 }
 
 export interface DuplicateCandidate {
@@ -108,6 +130,9 @@ export interface Group {
   description: string | null
   currency: string
   icon: string | null
+  budget_minor: number | null
+  start_date: string | null
+  end_date: string | null
   created_by: string
   created_at: string
   archived_at: string | null
@@ -120,6 +145,9 @@ export interface GroupCreate {
   description?: string | null
   currency: string
   icon?: string | null
+  budget_minor?: number | null
+  start_date?: string | null
+  end_date?: string | null
 }
 
 export interface GroupUpdate {
@@ -127,6 +155,9 @@ export interface GroupUpdate {
   description?: string | null
   currency?: string
   icon?: string | null
+  budget_minor?: number | null
+  start_date?: string | null
+  end_date?: string | null
 }
 
 export interface Member {

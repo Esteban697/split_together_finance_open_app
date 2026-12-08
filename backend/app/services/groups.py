@@ -36,6 +36,9 @@ def to_group_read(group: Group, role: str, member_count: int) -> GroupRead:
         description=group.description,
         currency=group.currency,
         icon=group.icon,
+        budget_minor=group.budget_minor,
+        start_date=group.start_date,
+        end_date=group.end_date,
         created_by=group.created_by,
         created_at=group.created_at,
         archived_at=group.archived_at,
@@ -70,6 +73,9 @@ def create_group(session: Session, owner: User, data: GroupCreate) -> GroupRead:
         description=data.description,
         currency=data.currency,
         icon=data.icon,
+        budget_minor=data.budget_minor,
+        start_date=data.start_date,
+        end_date=data.end_date,
         created_by=owner.id,
     )
     session.add(group)
@@ -221,6 +227,20 @@ def update_group(
         group.description = changes["description"]
     if "icon" in changes:
         group.icon = changes["icon"]
+    if "budget_minor" in changes:
+        group.budget_minor = changes["budget_minor"]
+
+    new_start = changes.get("start_date", group.start_date)
+    new_end = changes.get("end_date", group.end_date)
+    if new_start is not None and new_end is not None and new_start > new_end:
+        raise ValidationAppError(
+            "End date must be on or after start date.",
+            details=[{"field": "end_date", "reason": "before_start_date"}],
+        )
+    if "start_date" in changes:
+        group.start_date = changes["start_date"]
+    if "end_date" in changes:
+        group.end_date = changes["end_date"]
 
     session.commit()
     session.refresh(group)

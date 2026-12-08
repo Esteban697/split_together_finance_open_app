@@ -35,7 +35,12 @@ from app.schemas.invitation import (
 )
 from app.schemas.me import MeRead, MeUpdate
 from app.schemas.preset import SplitPresetCreate, SplitPresetRead
-from app.schemas.recap import GroupRecapRead, RecapCategory, RecapContributor
+from app.schemas.recap import (
+    GroupForecastRead,
+    GroupRecapRead,
+    RecapCategory,
+    RecapContributor,
+)
 from app.schemas.settlement import (
     GroupBalances,
     MemberBalance,
@@ -72,6 +77,7 @@ __all__ = [
     "ExpenseUpdate",
     "GroupBalances",
     "GroupCreate",
+    "GroupForecastRead",
     "GroupInsightRead",
     "GroupIntelligenceRead",
     "GroupPulseRead",

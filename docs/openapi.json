@@ -1420,6 +1420,19 @@
       },
       "GroupCreate": {
         "properties": {
+          "budget_minor": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 1000000000000000.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Budget Minor"
+          },
           "currency": {
             "default": "EUR",
             "pattern": "^[A-Za-z]{3}$",
@@ -1438,6 +1451,18 @@
             ],
             "title": "Description"
           },
+          "end_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Date"
+          },
           "icon": {
             "anyOf": [
               {
@@ -1455,12 +1480,151 @@
             "minLength": 1,
             "title": "Name",
             "type": "string"
+          },
+          "start_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Date"
           }
         },
         "required": [
           "name"
         ],
         "title": "GroupCreate",
+        "type": "object"
+      },
+      "GroupForecastRead": {
+        "properties": {
+          "average_daily_minor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Daily Minor"
+          },
+          "budget_minor": {
+            "title": "Budget Minor",
+            "type": "integer"
+          },
+          "elapsed_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Elapsed Days"
+          },
+          "end_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Date"
+          },
+          "percent_used": {
+            "title": "Percent Used",
+            "type": "integer"
+          },
+          "projected_over_under_minor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Projected Over Under Minor"
+          },
+          "projected_total_minor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Projected Total Minor"
+          },
+          "remaining_minor": {
+            "title": "Remaining Minor",
+            "type": "integer"
+          },
+          "spent_minor": {
+            "title": "Spent Minor",
+            "type": "integer"
+          },
+          "start_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Date"
+          },
+          "status": {
+            "enum": [
+              "budget_only",
+              "not_started",
+              "insufficient_data",
+              "on_track",
+              "over_budget",
+              "completed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "total_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Days"
+          }
+        },
+        "required": [
+          "status",
+          "budget_minor",
+          "spent_minor",
+          "remaining_minor",
+          "percent_used",
+          "start_date",
+          "end_date",
+          "elapsed_days",
+          "total_days",
+          "average_daily_minor",
+          "projected_total_minor",
+          "projected_over_under_minor"
+        ],
+        "title": "GroupForecastRead",
         "type": "object"
       },
       "GroupInsightRead": {
@@ -1594,6 +1758,17 @@
             ],
             "title": "Archived At"
           },
+          "budget_minor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Budget Minor"
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -1618,6 +1793,18 @@
               }
             ],
             "title": "Description"
+          },
+          "end_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Date"
           },
           "icon": {
             "anyOf": [
@@ -1646,6 +1833,18 @@
           "name": {
             "title": "Name",
             "type": "string"
+          },
+          "start_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Date"
           }
         },
         "required": [
@@ -1654,6 +1853,9 @@
           "description",
           "currency",
           "icon",
+          "budget_minor",
+          "start_date",
+          "end_date",
           "created_by",
           "created_at",
           "archived_at",
@@ -1676,6 +1878,16 @@
           "expense_count": {
             "title": "Expense Count",
             "type": "integer"
+          },
+          "forecast": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GroupForecastRead"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "generated_at": {
             "format": "date-time",
@@ -1775,6 +1987,7 @@
           "top_category",
           "top_contributor",
           "settled",
+          "forecast",
           "narrative",
           "narrative_source"
         ],
@@ -1783,6 +1996,19 @@
       },
       "GroupUpdate": {
         "properties": {
+          "budget_minor": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 1000000000000000.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Budget Minor"
+          },
           "currency": {
             "anyOf": [
               {
@@ -1806,6 +2032,18 @@
               }
             ],
             "title": "Description"
+          },
+          "end_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Date"
           },
           "icon": {
             "anyOf": [
@@ -1831,6 +2069,18 @@
               }
             ],
             "title": "Name"
+          },
+          "start_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Date"
           }
         },
         "title": "GroupUpdate",

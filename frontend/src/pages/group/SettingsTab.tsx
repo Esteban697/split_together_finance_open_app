@@ -3,7 +3,12 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { useAuth } from '../../auth/context'
 import { useI18n } from '../../i18n'
 import { api, errorMessage } from '../../lib/api'
-import { CURRENCIES } from '../../lib/format'
+import {
+  CURRENCIES,
+  formatMoney,
+  minorToInput,
+  parseMoneyToMinor,
+} from '../../lib/format'
 import type { Group, InvitationCreated } from '../../lib/types'
 import {
   Alert,
@@ -32,6 +37,13 @@ export function SettingsTab({
   const [name, setName] = useState(group.name)
   const [description, setDescription] = useState(group.description ?? '')
   const [currency, setCurrency] = useState(group.currency)
+  const [budget, setBudget] = useState(
+    group.budget_minor !== null
+      ? minorToInput(group.budget_minor, group.currency)
+      : '',
+  )
+  const [startDate, setStartDate] = useState(group.start_date ?? '')
+  const [endDate, setEndDate] = useState(group.end_date ?? '')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
@@ -45,6 +57,13 @@ export function SettingsTab({
     setName(group.name)
     setDescription(group.description ?? '')
     setCurrency(group.currency)
+    setBudget(
+      group.budget_minor !== null
+        ? minorToInput(group.budget_minor, group.currency)
+        : '',
+    )
+    setStartDate(group.start_date ?? '')
+    setEndDate(group.end_date ?? '')
   }, [group])
 
   async function saveSettings(event: FormEvent) {
@@ -52,6 +71,18 @@ export function SettingsTab({
     if (!token) {
       return
     }
+    const budgetMinor = budget.trim()
+      ? parseMoneyToMinor(budget, currency)
+      : null
+    if (budget.trim() && (budgetMinor === null || budgetMinor <= 0)) {
+      setError(t('settings.invalidBudget'))
+      return
+    }
+    if (startDate && endDate && startDate > endDate) {
+      setError(t('settings.invalidDates'))
+      return
+    }
+
     setSaving(true)
     setError(null)
     setNotice(null)
@@ -60,6 +91,9 @@ export function SettingsTab({
         name: name.trim(),
         description: description.trim() || null,
         currency,
+        budget_minor: budgetMinor,
+        start_date: startDate || null,
+        end_date: endDate || null,
       })
       setNotice(t('settings.updated'))
       onChanged()
@@ -142,6 +176,12 @@ export function SettingsTab({
               <dt className="text-slate-500">{t('settings.created')}</dt>
               <dd>{new Date(group.created_at).toLocaleDateString(locale)}</dd>
             </div>
+            {group.budget_minor !== null ? (
+              <div className="flex justify-between gap-4">
+                <dt className="text-slate-500">{t('settings.budgetLabel')}</dt>
+                <dd>{formatMoney(group.budget_minor, group.currency, locale)}</dd>
+              </div>
+            ) : null}
           </dl>
         </Card>
         <SplitPresetsCard group={group} />
@@ -185,6 +225,36 @@ export function SettingsTab({
               ))}
             </Select>
           </Field>
+
+          <Field
+            label={t('settings.budgetLabel')}
+            hint={t('settings.budgetHint', { currency })}
+          >
+            <Input
+              inputMode="decimal"
+              value={budget}
+              onChange={(event) => setBudget(event.target.value)}
+              placeholder={`0.00 ${currency}`}
+            />
+          </Field>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label={t('settings.startDate')}>
+              <Input
+                type="date"
+                value={startDate}
+                onChange={(event) => setStartDate(event.target.value)}
+              />
+            </Field>
+            <Field label={t('settings.endDate')}>
+              <Input
+                type="date"
+                value={endDate}
+                onChange={(event) => setEndDate(event.target.value)}
+              />
+            </Field>
+          </div>
+          <p className="text-xs text-slate-500">{t('settings.timeframeHint')}</p>
 
           {error ? <Alert>{error}</Alert> : null}
           {notice ? <Alert tone="success">{notice}</Alert> : null}

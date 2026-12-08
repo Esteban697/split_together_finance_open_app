@@ -97,6 +97,81 @@ def test_non_member_cannot_see_group(
     assert members.status_code == 404
 
 
+def test_group_budget_and_dates_round_trip(
+    client: TestClient,
+    make_user: Callable[..., ApiUser],
+) -> None:
+    alice = make_user("Alex")
+    response = client.post(
+        "/api/v1/groups",
+        json={
+            "name": "Budget Trip",
+            "currency": "EUR",
+            "budget_minor": 10_000,
+            "start_date": "2026-12-01",
+            "end_date": "2026-12-10",
+        },
+        headers=alice.headers,
+    )
+    assert response.status_code == 201, response.text
+    group = response.json()["data"]
+    assert group["budget_minor"] == 10_000
+    assert group["start_date"] == "2026-12-01"
+    assert group["end_date"] == "2026-12-10"
+
+    updated = client.patch(
+        f"/api/v1/groups/{group['id']}",
+        json={"budget_minor": 20_000, "start_date": None, "end_date": None},
+        headers=alice.headers,
+    )
+    assert updated.status_code == 200, updated.text
+    updated_group = updated.json()["data"]
+    assert updated_group["budget_minor"] == 20_000
+    assert updated_group["start_date"] is None
+    assert updated_group["end_date"] is None
+
+
+def test_group_rejects_end_before_start(
+    client: TestClient,
+    make_user: Callable[..., ApiUser],
+) -> None:
+    alice = make_user("Alex")
+    response = client.post(
+        "/api/v1/groups",
+        json={
+            "name": "Invalid Dates",
+            "currency": "EUR",
+            "start_date": "2026-12-10",
+            "end_date": "2026-12-01",
+        },
+        headers=alice.headers,
+    )
+
+    assert response.status_code == 422
+
+
+def test_group_update_rejects_end_before_existing_start(
+    client: TestClient,
+    make_user: Callable[..., ApiUser],
+) -> None:
+    alice = make_user("Alex")
+    group = create_group(client, alice.headers)
+    client.patch(
+        f"/api/v1/groups/{group['id']}",
+        json={"start_date": "2026-12-01", "end_date": "2026-12-10"},
+        headers=alice.headers,
+    )
+
+    response = client.patch(
+        f"/api/v1/groups/{group['id']}",
+        json={"start_date": "2026-12-15"},
+        headers=alice.headers,
+    )
+
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "VALIDATION_ERROR"
+
+
 def test_unknown_group_is_not_found(
     client: TestClient,
     make_user: Callable[..., ApiUser],

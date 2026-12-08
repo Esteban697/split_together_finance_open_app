@@ -71,6 +71,44 @@ export function GroupRecapCard({ groupId }: { groupId: string }) {
           amount: formatMoney(data.total_spend_minor, data.currency, locale),
         })
 
+  const forecast = data.forecast
+  const forecastDate = forecast?.end_date
+    ? formatDate(forecast.end_date, locale)
+    : null
+  const projectedAmount =
+    forecast?.projected_total_minor != null
+      ? formatMoney(forecast.projected_total_minor, data.currency, locale)
+      : null
+  const varianceAmount =
+    forecast?.projected_over_under_minor != null
+      ? formatMoney(
+          Math.abs(forecast.projected_over_under_minor),
+          data.currency,
+          locale,
+        )
+      : null
+  const forecastText = (() => {
+    if (!forecast) {
+      return null
+    }
+    if (forecast.status === 'budget_only') {
+      return t('recap.forecastBudgetOnly')
+    }
+    if (forecast.status === 'not_started') {
+      return t('recap.forecastNotStarted', { date: forecastDate ?? '' })
+    }
+    if (forecast.status === 'insufficient_data') {
+      return t('recap.forecastInsufficient')
+    }
+    if (forecast.status === 'completed') {
+      return t('recap.forecastCompleted', { amount: projectedAmount ?? '' })
+    }
+    if (forecast.status === 'over_budget') {
+      return t('recap.forecastOver', { amount: varianceAmount ?? '' })
+    }
+    return t('recap.forecastOnTrack')
+  })()
+
   return (
     <Card className="space-y-2 border-white/10 bg-white/[0.03]">
       <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-400">
@@ -82,6 +120,53 @@ export function GroupRecapCard({ groupId }: { groupId: string }) {
             {t('recap.aiSummary')}
           </p>
           <p className="mt-1 text-sm text-slate-200">{data.narrative}</p>
+        </div>
+      ) : null}
+      {forecast ? (
+        <div className="space-y-2 rounded-xl border border-white/10 bg-white/[0.03] p-3">
+          <div className="flex items-center justify-between gap-3 text-sm">
+            <span className="text-slate-300">{t('recap.budget')}</span>
+            <span className="font-medium text-white">
+              {formatMoney(forecast.budget_minor, data.currency, locale)}
+            </span>
+          </div>
+          <div className="h-2 overflow-hidden rounded-full bg-white/10">
+            <div
+              className={`h-full rounded-full ${
+                forecast.remaining_minor < 0 ? 'bg-rose-400' : 'bg-mint-400'
+              }`}
+              style={{
+                width: `${Math.max(0, Math.min(100, forecast.percent_used))}%`,
+              }}
+            />
+          </div>
+          <p className="text-xs text-slate-400">
+            {forecast.remaining_minor >= 0
+              ? t('recap.budgetUsed', {
+                  percent: forecast.percent_used,
+                  amount: formatMoney(
+                    forecast.remaining_minor,
+                    data.currency,
+                    locale,
+                  ),
+                })
+              : t('recap.budgetOver', {
+                  percent: forecast.percent_used,
+                  amount: formatMoney(
+                    -forecast.remaining_minor,
+                    data.currency,
+                    locale,
+                  ),
+                })}
+          </p>
+          {forecastText ? (
+            <p className="text-xs text-slate-400">{forecastText}</p>
+          ) : null}
+          {projectedAmount && forecast.status !== 'completed' ? (
+            <p className="text-xs text-slate-400">
+              {t('recap.projected', { amount: projectedAmount })}
+            </p>
+          ) : null}
         </div>
       ) : null}
       <ul className="list-disc space-y-1 pl-4 text-sm text-slate-300">
