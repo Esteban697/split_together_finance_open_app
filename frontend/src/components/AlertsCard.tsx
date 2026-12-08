@@ -65,10 +65,15 @@ export function AlertsCard() {
     const params = alert.params
     switch (alert.type) {
       case 'over_budget':
-        return t('alerts.overBudget', {
-          group: alert.group_name,
-          amount: formatMoney(Number(params.over_minor ?? 0), alert.currency, locale),
-        })
+        return t(
+          params.projected === 'true'
+            ? 'alerts.projectedOverBudget'
+            : 'alerts.overBudget',
+          {
+            group: alert.group_name,
+            amount: formatMoney(Number(params.over_minor ?? 0), alert.currency, locale),
+          },
+        )
       case 'budget_period_ending':
         return Number(params.days) === 0
           ? t('alerts.budgetEndingToday', { group: alert.group_name })

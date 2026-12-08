@@ -85,7 +85,9 @@ export const en = {
   'home.createFirstGroup': 'Create your first group',
 
   'alerts.title': 'Needs attention',
-  'alerts.overBudget': '{group} is projected to exceed its budget by {amount}.',
+  'alerts.overBudget': '{group} is over budget by {amount}.',
+  'alerts.projectedOverBudget':
+    '{group} is projected to exceed its budget by {amount}.',
   'alerts.budgetEnding': "{group}'s budget period ends in {days} days.",
   'alerts.budgetEndingToday': "{group}'s budget period ends today.",
   'alerts.inactiveOpenBalance':
@@ -522,7 +524,9 @@ export const es: Record<TranslationKey, string> = {
   'home.createFirstGroup': 'Crea tu primer grupo',
 
   'alerts.title': 'Requiere atención',
-  'alerts.overBudget': '{group} superará su presupuesto en {amount}.',
+  'alerts.overBudget': '{group} está sobre el presupuesto en {amount}.',
+  'alerts.projectedOverBudget':
+    '{group} superará su presupuesto en {amount}.',
   'alerts.budgetEnding':
     'El período de presupuesto de {group} termina en {days} días.',
   'alerts.budgetEndingToday':

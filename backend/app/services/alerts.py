@@ -61,6 +61,7 @@ def _group_alerts(
             else (forecast.projected_over_under_minor or 0),
         )
         if forecast.status == "over_budget" or forecast.remaining_minor < 0:
+            projected = forecast.remaining_minor >= 0
             alerts.append(
                 AlertRead(
                     id=f"{group.id}:over_budget",
@@ -73,6 +74,7 @@ def _group_alerts(
                         "budget_minor": forecast.budget_minor,
                         "spent_minor": forecast.spent_minor,
                         "over_minor": over_minor,
+                        "projected": "true" if projected else "false",
                     },
                 )
             )
