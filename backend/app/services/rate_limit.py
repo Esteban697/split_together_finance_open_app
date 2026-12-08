@@ -50,11 +50,20 @@ def _maybe_cleanup(
     )
 
 
+def _finish(session: Session, commit: bool) -> None:
+    if commit:
+        session.commit()
+    else:
+        session.flush()
+
+
 def try_consume_minute(
     session: Session,
     user: User,
     feature: str,
     limit: int,
+    *,
+    commit: bool = True,
 ) -> bool:
     """Consume one unit of a per-minute window. False means the limit is hit."""
     current_minute = int(utcnow().timestamp()) // (60 * WINDOW_MINUTES)
@@ -82,7 +91,7 @@ def try_consume_minute(
             session.execute(statement.returning(RateLimitMinute.call_count)).first() is not None
         )
         if inserted:
-            session.commit()
+            _finish(session, commit)
             return True
 
         incremented = (
@@ -99,7 +108,7 @@ def try_consume_minute(
             ).first()
             is not None
         )
-        session.commit()
+        _finish(session, commit)
         return incremented
 
     row = session.get(
@@ -115,11 +124,11 @@ def try_consume_minute(
                 call_count=1,
             )
         )
-        session.commit()
+        _finish(session, commit)
         return True
     if row.call_count >= limit:
-        session.commit()
+        _finish(session, commit)
         return False
     row.call_count += 1
-    session.commit()
+    _finish(session, commit)
     return True

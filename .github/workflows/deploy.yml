@@ -25,6 +25,20 @@ jobs:
     permissions:
       contents: read
     timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17-alpine@sha256:cc4e2396139bef278ab10859a6c70354cdf388d845381a01ca0aadce12f104c0
+        env:
+          POSTGRES_USER: splittogether
+          POSTGRES_PASSWORD: splittogether_dev
+          POSTGRES_DB: splittogether_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U splittogether -d splittogether_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -44,6 +58,17 @@ jobs:
           uv run ruff format --check .
           uv run mypy
           uv run pytest -q
+
+      - name: PostgreSQL concurrency checks
+        working-directory: backend
+        env:
+          APP_ENV: test
+          AUTH_MODE: dev
+          AUTH_JWT_SECRET: test-secret-for-splittogether-api-tests-0123456789
+          DATABASE_URL: postgresql+psycopg://splittogether:splittogether_dev@localhost:5432/splittogether_test
+          DATABASE_URL_UNPOOLED: postgresql+psycopg://splittogether:splittogether_dev@localhost:5432/splittogether_test
+          TEST_POSTGRES_URL: postgresql+psycopg://splittogether:splittogether_dev@localhost:5432/splittogether_test
+        run: uv run pytest -q tests/test_concurrency_postgres.py
 
       - name: Set up Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7

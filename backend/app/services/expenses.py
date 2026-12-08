@@ -289,7 +289,7 @@ def create_expense(
 ) -> tuple[ExpenseRead, bool]:
     group, _ = require_membership(session, group_id, user)
     ensure_not_archived(group)
-    consume_write_or_raise(session, user)
+    consume_write_or_raise(session, user, commit=commit)
     lock_group(session, group.id)
     # The archive flag and actor membership may have changed while waiting.
     session.refresh(group)

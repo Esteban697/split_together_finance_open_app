@@ -295,6 +295,22 @@ The external-assistant contract has a black-box consumer suite in `backend/tests
 an OpenAPI freshness check, and a runnable harness; the production deployment is validated by
 the smoke checks in the deploy workflow.
 
+The lock-sensitive races have dedicated PostgreSQL tests in
+`backend/tests/test_concurrency_postgres.py`. SQLite ignores `SELECT ... FOR UPDATE`, so these
+are skipped unless `TEST_POSTGRES_URL` points at a disposable database whose name contains
+`test`:
+
+```bash
+docker compose up -d db
+docker compose exec -T db createdb -U splittogether splittogether_test
+cd backend
+TEST_POSTGRES_URL='postgresql+psycopg://splittogether:splittogether_dev@localhost:5432/splittogether_test' \
+APP_ENV=test AUTH_MODE=dev AUTH_JWT_SECRET='test-secret-for-splittogether-api-tests-0123456789' \
+uv run pytest tests/test_concurrency_postgres.py
+```
+
+CI runs the same suite in the `PostgreSQL concurrency` job.
+
 A committed Playwright end-to-end flow (`frontend/e2e/`) runs against the Docker Compose
 stack at a mobile viewport. It signs in with a development token, creates a group, adds an
 expense and checks for horizontal overflow and console errors. CI runs it in the `E2E` job.

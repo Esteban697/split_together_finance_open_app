@@ -29,7 +29,19 @@ def _dialect_insert(session: Session) -> Callable[..., Any] | None:
     return None
 
 
-def try_consume_write(session: Session, user: User) -> bool:
+def _finish(session: Session, commit: bool) -> None:
+    if commit:
+        session.commit()
+    else:
+        session.flush()
+
+
+def try_consume_write(
+    session: Session,
+    user: User,
+    *,
+    commit: bool = True,
+) -> bool:
     """Consume one unit of the user's daily write quota.
 
     Returns True when the write is allowed. The counter never exceeds the
@@ -51,7 +63,7 @@ def try_consume_write(session: Session, user: User) -> bool:
             session.execute(statement.returning(WriteUsageDaily.write_count)).first() is not None
         )
         if inserted:
-            session.commit()
+            _finish(session, commit)
             return True
 
         incremented = (
@@ -67,7 +79,7 @@ def try_consume_write(session: Session, user: User) -> bool:
             ).first()
             is not None
         )
-        session.commit()
+        _finish(session, commit)
         return incremented
 
     row = session.get(WriteUsageDaily, (user.id, usage_date))
@@ -79,24 +91,35 @@ def try_consume_write(session: Session, user: User) -> bool:
                 write_count=1,
             )
         )
-        session.commit()
+        _finish(session, commit)
         return True
     if row.write_count >= limit:
-        session.commit()
+        _finish(session, commit)
         return False
     row.write_count += 1
-    session.commit()
+    _finish(session, commit)
     return True
 
 
-def consume_write_or_raise(session: Session, user: User) -> None:
+def consume_write_or_raise(
+    session: Session,
+    user: User,
+    *,
+    commit: bool = True,
+) -> None:
     settings = get_settings()
-    if not try_consume_minute(session, user, "write", settings.write_minute_limit):
+    if not try_consume_minute(
+        session,
+        user,
+        "write",
+        settings.write_minute_limit,
+        commit=commit,
+    ):
         raise RateLimitError(
             "Too many writes. Try again in a minute.",
             code="WRITE_RATE_LIMITED",
         )
-    if not try_consume_write(session, user):
+    if not try_consume_write(session, user, commit=commit):
         raise RateLimitError(
             "Daily write limit reached. Try again tomorrow.",
             code="WRITE_QUOTA_EXCEEDED",

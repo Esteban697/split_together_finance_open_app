@@ -44,6 +44,50 @@ jobs:
       - name: Test
         run: uv run pytest
 
+  postgres:
+    name: PostgreSQL concurrency
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17-alpine@sha256:cc4e2396139bef278ab10859a6c70354cdf388d845381a01ca0aadce12f104c0
+        env:
+          POSTGRES_USER: splittogether
+          POSTGRES_PASSWORD: splittogether_dev
+          POSTGRES_DB: splittogether_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U splittogether -d splittogether_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      APP_ENV: test
+      AUTH_MODE: dev
+      AUTH_JWT_SECRET: test-secret-for-splittogether-api-tests-0123456789
+      DATABASE_URL: postgresql+psycopg://splittogether:splittogether_dev@localhost:5432/splittogether_test
+      DATABASE_URL_UNPOOLED: postgresql+psycopg://splittogether:splittogether_dev@localhost:5432/splittogether_test
+      TEST_POSTGRES_URL: postgresql+psycopg://splittogether:splittogether_dev@localhost:5432/splittogether_test
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          enable-cache: true
+
+      - name: Install dependencies
+        run: uv sync --frozen
+
+      - name: Run PostgreSQL concurrency tests
+        run: uv run pytest -q tests/test_concurrency_postgres.py
+
   frontend:
     name: Frontend
     runs-on: ubuntu-latest
