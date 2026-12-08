@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 from app.core.config import get_settings
 from app.db.base import utcnow
 from app.models import AIUsageDaily, User
+from app.services.rate_limit import try_consume_minute
 
 
 def _dialect_insert(session: Session) -> Callable[..., Any] | None:
@@ -34,7 +35,10 @@ def try_consume_ai_call(session: Session, user: User, feature: str) -> bool:
     Returns True when the call is allowed. The counter never exceeds the
     configured limit, so repeated denied requests do not grow the row.
     """
-    limit = get_settings().ai_daily_call_limit
+    settings = get_settings()
+    if not try_consume_minute(session, user, "ai", settings.ai_minute_call_limit):
+        return False
+    limit = settings.ai_daily_call_limit
     usage_date = utcnow().date()
     key = (user.id, feature, usage_date)
 

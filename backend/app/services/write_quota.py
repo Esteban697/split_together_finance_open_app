@@ -17,6 +17,7 @@ from app.core.config import get_settings
 from app.core.errors import RateLimitError
 from app.db.base import utcnow
 from app.models import User, WriteUsageDaily
+from app.services.rate_limit import try_consume_minute
 
 
 def _dialect_insert(session: Session) -> Callable[..., Any] | None:
@@ -89,6 +90,12 @@ def try_consume_write(session: Session, user: User) -> bool:
 
 
 def consume_write_or_raise(session: Session, user: User) -> None:
+    settings = get_settings()
+    if not try_consume_minute(session, user, "write", settings.write_minute_limit):
+        raise RateLimitError(
+            "Too many writes. Try again in a minute.",
+            code="WRITE_RATE_LIMITED",
+        )
     if not try_consume_write(session, user):
         raise RateLimitError(
             "Daily write limit reached. Try again tomorrow.",

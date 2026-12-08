@@ -64,9 +64,11 @@ class Settings(BaseSettings):
     # Per-user, per-feature daily ceiling for paid model calls. Deterministic
     # suggestions and recaps are not limited.
     ai_daily_call_limit: int = Field(default=100, ge=1, le=10_000)
+    ai_minute_call_limit: int = Field(default=5, ge=1, le=1_000)
     # Per-user daily ceiling for storage-growing writes (groups, expenses,
     # drafts, invitations, presets and settlements).
     daily_write_limit: int = Field(default=200, ge=1, le=100_000)
+    write_minute_limit: int = Field(default=20, ge=1, le=10_000)
 
     @model_validator(mode="after")
     def validate_settings(self) -> Self:

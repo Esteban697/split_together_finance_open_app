@@ -301,6 +301,10 @@ rules and the recap omits the AI narrative; deterministic features continue to w
 `write_usage_daily` and returns `429 WRITE_QUOTA_EXCEEDED` when exhausted, protecting
 the free-tier database from a single account.
 
+`AI_MINUTE_CALL_LIMIT` (default 5) and `WRITE_MINUTE_LIMIT` (default 20) add a shared
+per-user minute-window burst limit using `rate_limit_minutes`. AI burst limits fall back
+to deterministic behavior; write burst limits return `429 WRITE_RATE_LIMITED`.
+
 ## 10. Local development after cloning
 
 ```bash

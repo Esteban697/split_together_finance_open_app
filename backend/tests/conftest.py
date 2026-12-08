@@ -18,6 +18,10 @@ os.environ["AUTH_JWT_SECRET"] = TEST_SECRET
 os.environ["AGENT_SERVICE_TOKEN"] = TEST_AGENT_TOKEN
 # Keep the suite deterministic and offline even when the local .env enables Ollama.
 os.environ["INTELLIGENCE_LLM_ENABLED"] = "false"
+# API tests perform many fast writes against in-memory SQLite; keep the shared
+# minute windows out of the way unless a test overrides the settings.
+os.environ["AI_MINUTE_CALL_LIMIT"] = "1000"
+os.environ["WRITE_MINUTE_LIMIT"] = "1000"
 
 import pytest
 from fastapi.testclient import TestClient
