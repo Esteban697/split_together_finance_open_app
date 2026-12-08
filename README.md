@@ -34,7 +34,8 @@ SplitTogether replaces the daily-use essentials of Splitwise for a small circle 
 - Expenses with equal, exact, percentage, weighted and itemized splits, live preview, categories, notes and soft delete
 - Reusable split presets per group, created from the expense form and managed in group
   settings
-- Deterministic group intelligence: pulse and factual insights on each group page
+- Deterministic group intelligence: pulse, factual insights and a group recap on each group
+  page
 - Expense suggestions: category rules, duplicate warnings and group split presets; optional
   Ollama Cloud category classification behind a feature flag
 - Deterministic balances, greedy settlement suggestions and settlement history

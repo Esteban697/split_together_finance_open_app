@@ -1,8 +1,8 @@
 # SplitTogether Intelligence — evaluation and proposed roadmap
 
-Status: **Slice 1 and Slice 2 implemented. Slice 3 (split preset management) implemented.** The
-optional Ollama Cloud category path is enabled in production with a validated fallback. This
-document records the original evaluation and the approved scope.
+Status: **Slice 1, Slice 2, Slice 3 and Group Recap implemented.** The optional Ollama Cloud
+category path is enabled in production with a validated fallback. This document records the
+original evaluation and the approved scope.
 
 ## 1. Executive recommendation
 
