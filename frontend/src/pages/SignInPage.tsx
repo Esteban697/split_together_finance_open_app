@@ -1,12 +1,15 @@
 import { useState, type FormEvent } from 'react'
 
 import { useAuth } from '../auth/context'
+import { useI18n } from '../i18n'
 import { errorMessage } from '../lib/api'
 import { firebaseConfigMissing } from '../lib/firebase'
 import { Alert, Button, Card, Field, Input, Spinner, Textarea } from '../components/ui'
+import { LanguageToggle } from '../components/LanguageToggle'
 import { LogoMark } from '../components/icons'
 
 export function SignInPage() {
+  const { t } = useI18n()
   const {
     mode,
     signInWithPassword,
@@ -33,13 +36,13 @@ export function SignInPage() {
       if (isSignUp) {
         const result = await signUpWithPassword(email, password, displayName)
         if (result.verificationSent) {
-          setNotice('Account created. Check your email to verify it.')
+          setNotice(t('auth.accountCreated'))
         }
       } else {
         await signInWithPassword(email, password)
       }
     } catch (submitError) {
-      setError(errorMessage(submitError))
+      setError(errorMessage(submitError, t))
     } finally {
       setBusy(false)
     }
@@ -47,7 +50,7 @@ export function SignInPage() {
 
   async function handleForgotPassword() {
     if (!email.trim()) {
-      setError('Enter your email address first.')
+      setError(t('auth.enterEmailFirst'))
       return
     }
     setBusy(true)
@@ -55,9 +58,9 @@ export function SignInPage() {
     setNotice(null)
     try {
       await sendPasswordReset(email.trim())
-      setNotice('Password reset email sent. Check your inbox.')
+      setNotice(t('auth.resetSent'))
     } catch (resetError) {
-      setError(errorMessage(resetError))
+      setError(errorMessage(resetError, t))
     } finally {
       setBusy(false)
     }
@@ -70,23 +73,24 @@ export function SignInPage() {
     try {
       await signInWithDevToken(devToken)
     } catch (submitError) {
-      setError(errorMessage(submitError))
+      setError(errorMessage(submitError, t))
     } finally {
       setBusy(false)
     }
   }
 
   return (
-    <div className="flex min-h-svh items-center justify-center bg-night-950 px-4 py-10 text-slate-200">
+    <div className="relative flex min-h-svh items-center justify-center bg-night-950 px-4 py-10 text-slate-200">
+      <div className="absolute right-4 top-4">
+        <LanguageToggle />
+      </div>
       <div className="w-full max-w-md space-y-6">
         <div className="text-center">
           <div className="flex items-center justify-center gap-2 text-xl font-semibold text-white">
             <LogoMark className="size-9" />
             SplitTogether
           </div>
-          <p className="mt-2 text-sm text-slate-400">
-            Shared expenses. Flexible splits. Clear balances.
-          </p>
+          <p className="mt-2 text-sm text-slate-400">{t('app.tagline')}</p>
         </div>
 
         <Card className="space-y-4 p-5">
@@ -94,17 +98,15 @@ export function SignInPage() {
             <form className="space-y-4" onSubmit={handleFirebaseSubmit}>
               <div>
                 <h1 className="text-lg font-semibold text-white">
-                  {isSignUp ? 'Create your account' : 'Sign in'}
+                  {isSignUp ? t('auth.createYourAccount') : t('auth.signIn')}
                 </h1>
                 <p className="mt-1 text-sm text-slate-400">
-                  {isSignUp
-                    ? 'Register with email and password.'
-                    : 'Welcome back to your groups.'}
+                  {isSignUp ? t('auth.signUpSubtitle') : t('auth.signInSubtitle')}
                 </p>
               </div>
 
               {isSignUp ? (
-                <Field label="Display name">
+                <Field label={t('common.displayName')}>
                   <Input
                     value={displayName}
                     onChange={(event) => setDisplayName(event.target.value)}
@@ -115,7 +117,7 @@ export function SignInPage() {
                 </Field>
               ) : null}
 
-              <Field label="Email">
+              <Field label={t('common.email')}>
                 <Input
                   type="email"
                   value={email}
@@ -126,7 +128,7 @@ export function SignInPage() {
                 />
               </Field>
 
-              <Field label="Password">
+              <Field label={t('common.password')}>
                 <Input
                   type="password"
                   value={password}
@@ -143,7 +145,7 @@ export function SignInPage() {
 
               <Button type="submit" className="w-full" disabled={busy}>
                 {busy ? <Spinner /> : null}
-                {isSignUp ? 'Create account' : 'Sign in'}
+                {isSignUp ? t('auth.createAccount') : t('auth.signIn')}
               </Button>
 
               {!isSignUp ? (
@@ -153,7 +155,7 @@ export function SignInPage() {
                   onClick={handleForgotPassword}
                   disabled={busy}
                 >
-                  Forgot your password?
+                  {t('auth.forgotPassword')}
                 </button>
               ) : null}
 
@@ -166,34 +168,31 @@ export function SignInPage() {
                   setNotice(null)
                 }}
               >
-                {isSignUp
-                  ? 'Already have an account? Sign in'
-                  : 'Need an account? Register'}
+                {isSignUp ? t('auth.alreadyAccount') : t('auth.needAccount')}
               </button>
             </form>
           ) : firebaseConfigMissing ? (
-            <Alert tone="error">
-              Firebase Authentication is not configured for this production build. Set the
-              <code> VITE_FIREBASE_* </code> environment variables and rebuild.
-            </Alert>
+            <Alert tone="error">{t('auth.firebaseNotConfigured')}</Alert>
           ) : (
             <form className="space-y-4" onSubmit={handleDevSubmit}>
               <div>
-                <h1 className="text-lg font-semibold text-white">Development sign-in</h1>
+                <h1 className="text-lg font-semibold text-white">
+                  {t('auth.devTitle')}
+                </h1>
                 <p className="mt-1 text-sm text-slate-400">
-                  Firebase is not configured, so paste a local development token.
+                  {t('auth.devSubtitle')}
                 </p>
               </div>
 
               <div className="rounded-xl border border-white/10 bg-night-950/60 p-3 text-xs text-slate-400">
-                <p className="mb-1 font-medium text-slate-300">Mint a token with:</p>
+                <p className="mb-1 font-medium text-slate-300">{t('auth.devMint')}</p>
                 <code className="block break-all text-mint-300">
                   docker compose exec api python -m scripts.mint_dev_token --name
                   &quot;Alex&quot; --email alex@example.com
                 </code>
               </div>
 
-              <Field label="Development token">
+              <Field label={t('auth.devToken')}>
                 <Textarea
                   rows={4}
                   value={devToken}
@@ -208,16 +207,13 @@ export function SignInPage() {
 
               <Button type="submit" className="w-full" disabled={busy}>
                 {busy ? <Spinner /> : null}
-                Sign in
+                {t('auth.signIn')}
               </Button>
             </form>
           )}
         </Card>
 
-        <p className="text-center text-xs text-slate-500">
-          Self-hosted, no payment processing. Settlement records describe transfers made
-          elsewhere.
-        </p>
+        <p className="text-center text-xs text-slate-500">{t('auth.footer')}</p>
       </div>
     </div>
   )

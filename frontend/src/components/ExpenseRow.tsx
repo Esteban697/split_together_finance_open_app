@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 
+import { useI18n } from '../i18n'
 import { categoryLabel, formatDate, formatMoney } from '../lib/format'
 import type { Expense } from '../lib/types'
 import { ReceiptIcon } from './icons'
@@ -17,10 +18,11 @@ export function ExpenseRow({
   to: string
   groupName?: string
 }) {
+  const { locale, t } = useI18n()
   const singlePayer =
     expense.payer_allocations.length === 1 ? expense.payer_allocations[0] : null
   const payerName = singlePayer
-    ? (memberNames.get(singlePayer.user_id) ?? 'Member')
+    ? (memberNames.get(singlePayer.user_id) ?? t('common.memberFallback'))
     : null
   const myShare = meId
     ? expense.allocations.find((allocation) => allocation.user_id === meId)?.amount_minor
@@ -38,19 +40,21 @@ export function ExpenseRow({
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-medium text-white">{expense.description}</p>
         <p className="mt-0.5 line-clamp-2 text-xs text-slate-500">
-          {formatDate(expense.expense_date)} · {categoryLabel(expense.category)}
-          {payerName ? ` · paid by ${payerName}` : ''}
+          {formatDate(expense.expense_date, locale)} · {categoryLabel(expense.category, t)}
+          {payerName ? ` · ${t('expenses.paidBy', { name: payerName })}` : ''}
           {groupName ? ` · ${groupName}` : ''}
         </p>
       </div>
 
       <div className="shrink-0 text-right">
         <p className="text-sm font-medium text-white">
-          {formatMoney(expense.amount_minor, expense.currency)}
+          {formatMoney(expense.amount_minor, expense.currency, locale)}
         </p>
         {myShare !== undefined ? (
           <p className="text-xs text-slate-500">
-            your share {formatMoney(myShare, expense.currency)}
+            {t('expenses.yourShare', {
+              amount: formatMoney(myShare, expense.currency, locale),
+            })}
           </p>
         ) : null}
       </div>

@@ -1,8 +1,10 @@
 import { NavLink, Outlet } from 'react-router-dom'
 
 import { useAuth } from '../auth/context'
+import { useI18n } from '../i18n'
 import { cn } from '../lib/cn'
 import { initials } from '../lib/format'
+import { LanguageToggle } from './LanguageToggle'
 import {
   ActivityIcon,
   HomeIcon,
@@ -12,25 +14,26 @@ import {
 } from './icons'
 
 const NAV_ITEMS = [
-  { to: '/', label: 'Home', icon: HomeIcon, end: true },
-  { to: '/groups', label: 'Groups', icon: UsersIcon, end: false },
-  { to: '/activity', label: 'Activity', icon: ActivityIcon, end: false },
-  { to: '/profile', label: 'Profile', icon: ProfileIcon, end: false },
+  { to: '/', labelKey: 'nav.home', icon: HomeIcon, end: true },
+  { to: '/groups', labelKey: 'nav.groups', icon: UsersIcon, end: false },
+  { to: '/activity', labelKey: 'nav.activity', icon: ActivityIcon, end: false },
+  { to: '/profile', labelKey: 'nav.profile', icon: ProfileIcon, end: false },
 ] as const
 
 export function AppShell() {
   const { me } = useAuth()
+  const { t } = useI18n()
 
   return (
     <div className="min-h-svh bg-night-950 text-slate-200">
       <header className="sticky top-0 z-20 border-b border-white/10 bg-night-950/85 backdrop-blur">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-3">
+        <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3">
           <NavLink to="/" className="flex items-center gap-2 font-semibold text-white">
             <LogoMark />
             SplitTogether
           </NavLink>
 
-          <nav className="hidden items-center gap-1 md:flex" aria-label="Main">
+          <nav className="hidden items-center gap-1 md:flex" aria-label={t('nav.main')}>
             {NAV_ITEMS.map((item) => (
               <NavLink
                 key={item.to}
@@ -45,18 +48,21 @@ export function AppShell() {
                   )
                 }
               >
-                {item.label}
+                {t(item.labelKey)}
               </NavLink>
             ))}
           </nav>
 
-          <NavLink
-            to="/profile"
-            className="flex size-9 items-center justify-center rounded-full bg-mint-400/15 text-sm font-semibold text-mint-300"
-            aria-label="Profile"
-          >
-            {initials(me?.display_name)}
-          </NavLink>
+          <div className="flex items-center gap-2">
+            <LanguageToggle />
+            <NavLink
+              to="/profile"
+              className="flex size-9 items-center justify-center rounded-full bg-mint-400/15 text-sm font-semibold text-mint-300"
+              aria-label={t('nav.profile')}
+            >
+              {initials(me?.display_name)}
+            </NavLink>
+          </div>
         </div>
       </header>
 
@@ -66,7 +72,7 @@ export function AppShell() {
 
       <nav
         className="fixed inset-x-0 bottom-0 z-20 border-t border-white/10 bg-night-950/95 backdrop-blur md:hidden"
-        aria-label="Main"
+        aria-label={t('nav.main')}
       >
         <div className="mx-auto grid max-w-md grid-cols-4">
           {NAV_ITEMS.map((item) => {
@@ -84,7 +90,7 @@ export function AppShell() {
                 }
               >
                 <Icon className="size-5" />
-                {item.label}
+                {t(item.labelKey)}
               </NavLink>
             )
           })}

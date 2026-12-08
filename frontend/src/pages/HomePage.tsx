@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 
 import { useAuth } from '../auth/context'
+import { useI18n } from '../i18n'
 import { errorMessage } from '../lib/api'
 import { cn } from '../lib/cn'
 import { formatMoney } from '../lib/format'
@@ -22,6 +23,7 @@ import { PlusIcon } from '../components/icons'
 
 export function HomePage() {
   const { me } = useAuth()
+  const { locale, t } = useI18n()
   const navigate = useNavigate()
   const { data, loading, error, reload } = useGroupsWithBalances(false)
   const entries = data ?? []
@@ -37,40 +39,40 @@ export function HomePage() {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-sm text-slate-400">
-            Welcome back, {me?.display_name ?? 'there'}
+            {t('home.welcome', { name: me?.display_name ?? t('home.friend') })}
           </p>
           <h1 className="mt-1 text-3xl font-semibold tracking-tight text-white">
-            Your shared expenses
+            {t('home.title')}
           </h1>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button variant="secondary" onClick={() => setCreateOpen(true)}>
             <PlusIcon className="size-4" />
-            New group
+            {t('home.newGroup')}
           </Button>
           <Button onClick={() => setAddOpen(true)}>
             <PlusIcon className="size-4" />
-            Add expense
+            {t('home.addExpense')}
           </Button>
         </div>
       </div>
 
       <Card className="bg-gradient-to-br from-night-900 via-night-900 to-night-800 p-5">
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">
-          Overall balance
+          {t('home.overallBalance')}
         </p>
         {loading ? (
-          <p className="mt-2 text-sm text-slate-400">Calculating balances…</p>
+          <p className="mt-2 text-sm text-slate-400">{t('home.calculating')}</p>
         ) : totals.length === 0 ? (
           <p className="mt-2 text-2xl font-semibold text-white">
-            You&apos;re all settled up.
+            {t('home.settledUp')}
           </p>
         ) : (
           <div className="mt-3 flex flex-wrap gap-3">
             {totals.map(([currency, amount]) => (
               <div key={currency} className="rounded-xl bg-white/5 px-4 py-3">
                 <p className="text-xs text-slate-400">
-                  {amount > 0 ? 'You are owed' : 'You owe'}
+                  {amount > 0 ? t('home.youAreOwed') : t('home.youOwe')}
                 </p>
                 <p
                   className={cn(
@@ -78,7 +80,7 @@ export function HomePage() {
                     amount > 0 ? 'text-mint-300' : 'text-rose-300',
                   )}
                 >
-                  {formatMoney(Math.abs(amount), currency)}
+                  {formatMoney(Math.abs(amount), currency, locale)}
                 </p>
               </div>
             ))}
@@ -88,26 +90,26 @@ export function HomePage() {
 
       <section>
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-white">Groups</h2>
+          <h2 className="text-lg font-semibold text-white">{t('home.groups')}</h2>
           <Link to="/groups" className="text-sm text-mint-300 hover:text-mint-200">
-            View all
+            {t('common.viewAll')}
           </Link>
         </div>
 
         {error ? (
-          <Alert>{errorMessage(error)}</Alert>
+          <Alert>{errorMessage(error, t)}</Alert>
         ) : loading ? (
           <PageSpinner />
         ) : entries.length === 0 ? (
           <EmptyState
-            title="No groups yet"
+            title={t('home.noGroups')}
             action={
               <Button onClick={() => setCreateOpen(true)}>
-                Create your first group
+                {t('home.createFirstGroup')}
               </Button>
             }
           >
-            Create a trip, household or shared budget and invite the people in it.
+            {t('home.noGroupsBody')}
           </EmptyState>
         ) : (
           <GroupsGrid entries={entries} userId={me?.id ?? null} />

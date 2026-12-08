@@ -6,6 +6,7 @@ import type {
   TextareaHTMLAttributes,
 } from 'react'
 
+import { useI18n } from '../i18n'
 import { cn } from '../lib/cn'
 
 type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger'
@@ -213,6 +214,7 @@ export function Dialog({
   title: string
   children: ReactNode
 }) {
+  const { t } = useI18n()
   if (!open) {
     return null
   }
@@ -234,7 +236,7 @@ export function Dialog({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close"
+            aria-label={t('common.close')}
             className="rounded-lg p-1 text-xl leading-none text-slate-400 hover:bg-white/10 hover:text-white"
           >
             ×

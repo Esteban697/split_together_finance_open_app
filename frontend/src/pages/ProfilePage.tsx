@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 
 import { useAuth } from '../auth/context'
+import { useI18n } from '../i18n'
 import { api, errorMessage } from '../lib/api'
 import { CURRENCIES } from '../lib/format'
 import type { TelegramLinkStart, TelegramLinkStatus } from '../lib/types'
@@ -16,6 +17,7 @@ import {
 import { LogOutIcon } from '../components/icons'
 
 export function ProfilePage() {
+  const { locale, t } = useI18n()
   const {
     me,
     token,
@@ -56,11 +58,11 @@ export function ProfilePage() {
         setCodeCopied(false)
       }
     } catch (statusError) {
-      setTelegramError(errorMessage(statusError))
+      setTelegramError(errorMessage(statusError, t))
     } finally {
       setTelegramLoading(false)
     }
-  }, [token])
+  }, [token, t])
 
   useEffect(() => {
     void loadTelegramStatus()
@@ -75,7 +77,7 @@ export function ProfilePage() {
     const interval = window.setInterval(() => {
       if (Date.now() >= expiresAt) {
         setLinkCode(null)
-        setTelegramError('That linking code expired. Generate a new one.')
+        setTelegramError(t('profile.telegramExpired'))
         return
       }
       api
@@ -86,7 +88,7 @@ export function ProfilePage() {
           }
           setTelegram(status)
           setTelegramError(null)
-          setTelegramNotice('Telegram connected.')
+          setTelegramNotice(t('profile.telegramConnectedNotice'))
           setLinkCode(null)
           setCodeCopied(false)
         })
@@ -98,7 +100,7 @@ export function ProfilePage() {
       cancelled = true
       window.clearInterval(interval)
     }
-  }, [token, linkCode])
+  }, [token, linkCode, t])
 
   useEffect(() => {
     setDisplayName(me?.display_name ?? '')
@@ -119,9 +121,9 @@ export function ProfilePage() {
         default_currency: currency,
       })
       await refreshMe()
-      setNotice('Profile updated.')
+      setNotice(t('profile.saved'))
     } catch (saveError) {
-      setError(errorMessage(saveError))
+      setError(errorMessage(saveError, t))
     } finally {
       setSaving(false)
     }
@@ -133,9 +135,9 @@ export function ProfilePage() {
     setVerificationNotice(null)
     try {
       await sendVerificationEmail()
-      setVerificationNotice('Verification email sent.')
+      setVerificationNotice(t('profile.verificationSent'))
     } catch (verificationFailure) {
-      setVerificationError(errorMessage(verificationFailure))
+      setVerificationError(errorMessage(verificationFailure, t))
     } finally {
       setSendingVerification(false)
     }
@@ -156,12 +158,12 @@ export function ProfilePage() {
         const status = await api.getTelegramLinkStatus(token)
         if (status.linked) {
           setTelegram(status)
-          setTelegramNotice('Telegram is already connected.')
+          setTelegramNotice(t('profile.telegramAlready'))
         } else {
-          setTelegramError(errorMessage(linkError))
+          setTelegramError(errorMessage(linkError, t))
         }
       } catch {
-        setTelegramError(errorMessage(linkError))
+        setTelegramError(errorMessage(linkError, t))
       }
     } finally {
       setTelegramBusy(false)
@@ -179,7 +181,7 @@ export function ProfilePage() {
       await navigator.clipboard.writeText(linkCode.token)
       setCodeCopied(true)
     } catch {
-      setTelegramError('Copy failed; select the code and copy it manually.')
+      setTelegramError(t('profile.telegramCopyFailed'))
     }
   }
 
@@ -187,9 +189,7 @@ export function ProfilePage() {
     if (!token) {
       return
     }
-    const confirmed = window.confirm(
-      'Disconnect Telegram? The assistant will stop acting for your account.',
-    )
+    const confirmed = window.confirm(t('profile.telegramConfirmDisconnect'))
     if (!confirmed) {
       return
     }
@@ -200,9 +200,9 @@ export function ProfilePage() {
       setTelegram(await api.unlinkTelegram(token))
       setLinkCode(null)
       setCodeCopied(false)
-      setTelegramNotice('Telegram disconnected.')
+      setTelegramNotice(t('profile.telegramDisconnectedNotice'))
     } catch (unlinkError) {
-      setTelegramError(errorMessage(unlinkError))
+      setTelegramError(errorMessage(unlinkError, t))
     } finally {
       setTelegramBusy(false)
     }
@@ -211,10 +211,10 @@ export function ProfilePage() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-white">Profile</h1>
-        <p className="mt-1 text-sm text-slate-400">
-          Your account and preferences.
-        </p>
+        <h1 className="text-2xl font-semibold tracking-tight text-white">
+          {t('profile.title')}
+        </h1>
+        <p className="mt-1 text-sm text-slate-400">{t('profile.subtitle')}</p>
       </div>
 
       <Card>
@@ -225,11 +225,13 @@ export function ProfilePage() {
             </span>
             <div>
               <p className="font-medium text-white">{me?.display_name}</p>
-              <p className="text-sm text-slate-400">{me?.email ?? 'No email'}</p>
+              <p className="text-sm text-slate-400">
+                {me?.email ?? t('profile.noEmail')}
+              </p>
             </div>
           </div>
 
-          <Field label="Display name">
+          <Field label={t('profile.displayName')}>
             <Input
               value={displayName}
               onChange={(event) => setDisplayName(event.target.value)}
@@ -238,7 +240,10 @@ export function ProfilePage() {
             />
           </Field>
 
-          <Field label="Default currency" hint="Used for new groups and expenses.">
+          <Field
+            label={t('profile.defaultCurrency')}
+            hint={t('profile.defaultCurrencyHint')}
+          >
             <Select
               value={currency}
               onChange={(event) => setCurrency(event.target.value)}
@@ -256,7 +261,7 @@ export function ProfilePage() {
 
           <Button type="submit" disabled={saving}>
             {saving ? <Spinner /> : null}
-            Save profile
+            {t('profile.save')}
           </Button>
         </form>
       </Card>
@@ -264,12 +269,10 @@ export function ProfilePage() {
       {mode === 'firebase' ? (
         <Card className="space-y-3">
           <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-400">
-            Email verification
+            {t('profile.emailVerification')}
           </h2>
           <p className="text-sm text-slate-400">
-            {emailVerified
-              ? 'Your email address is verified.'
-              : 'Your email address is not verified yet. Verify it to secure password recovery.'}
+            {emailVerified ? t('profile.verified') : t('profile.unverified')}
           </p>
           {!emailVerified ? (
             <Button
@@ -280,7 +283,7 @@ export function ProfilePage() {
               disabled={sendingVerification}
             >
               {sendingVerification ? <Spinner /> : null}
-              Resend verification email
+              {t('profile.resend')}
             </Button>
           ) : null}
           {verificationError ? <Alert>{verificationError}</Alert> : null}
@@ -292,15 +295,12 @@ export function ProfilePage() {
 
       <Card className="space-y-3">
         <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-400">
-          Telegram assistant
+          {t('profile.telegramTitle')}
         </h2>
-        <p className="text-sm text-slate-400">
-          Connect your Telegram account so the assistant can record expenses for you.
-          Linking uses a one-time code; your password is never shared.
-        </p>
+        <p className="text-sm text-slate-400">{t('profile.telegramBody')}</p>
 
         {telegramLoading && !telegram ? (
-          <p className="text-sm text-slate-400">Checking connection…</p>
+          <p className="text-sm text-slate-400">{t('profile.telegramChecking')}</p>
         ) : null}
 
         {telegramError && !telegram ? (
@@ -314,7 +314,7 @@ export function ProfilePage() {
               disabled={telegramLoading}
             >
               {telegramLoading ? <Spinner /> : null}
-              Retry
+              {t('profile.telegramRetry')}
             </Button>
           </>
         ) : null}
@@ -322,11 +322,11 @@ export function ProfilePage() {
         {telegram?.linked ? (
           <>
             <p className="text-sm text-mint-300">
-              Connected
               {telegram.linked_at
-                ? ` since ${new Date(telegram.linked_at).toLocaleDateString()}`
-                : ''}
-              .
+                ? t('profile.telegramConnectedSince', {
+                    date: new Date(telegram.linked_at).toLocaleDateString(locale),
+                  })
+                : t('profile.telegramConnected')}
             </p>
             <Button
               variant="secondary"
@@ -336,7 +336,7 @@ export function ProfilePage() {
               disabled={telegramBusy}
             >
               {telegramBusy ? <Spinner /> : null}
-              Disconnect Telegram
+              {t('profile.telegramDisconnect')}
             </Button>
           </>
         ) : null}
@@ -349,26 +349,25 @@ export function ProfilePage() {
             disabled={telegramBusy}
           >
             {telegramBusy ? <Spinner /> : null}
-            Connect Telegram
+            {t('profile.telegramConnect')}
           </Button>
         ) : null}
 
         {linkCode ? (
           <div className="space-y-3 rounded-xl border border-white/10 bg-night-950/60 p-3">
             <p className="text-sm text-slate-300">
-              Send this one-time code to the Telegram assistant when it asks for your
-              linking code:
+              {t('profile.telegramCodeInstructions')}
             </p>
             <code className="block select-all break-all rounded-lg bg-night-950 px-3 py-2 font-mono text-sm text-mint-300">
               {linkCode.token}
             </code>
             <p className="text-xs text-slate-500">
-              Expires at{' '}
-              {new Date(linkCode.expires_at).toLocaleTimeString([], {
-                hour: '2-digit',
-                minute: '2-digit',
+              {t('profile.telegramCodeExpires', {
+                time: new Date(linkCode.expires_at).toLocaleTimeString(locale, {
+                  hour: '2-digit',
+                  minute: '2-digit',
+                }),
               })}
-              . Waiting for the assistant to confirm…
             </p>
             <div className="flex flex-wrap gap-2">
               <Button
@@ -377,7 +376,9 @@ export function ProfilePage() {
                   void copyLinkCode()
                 }}
               >
-                {codeCopied ? 'Copied' : 'Copy code'}
+                {codeCopied
+                  ? t('profile.telegramCopied')
+                  : t('profile.telegramCopyCode')}
               </Button>
               <Button
                 variant="ghost"
@@ -386,7 +387,7 @@ export function ProfilePage() {
                   setCodeCopied(false)
                 }}
               >
-                Cancel
+                {t('profile.telegramCancel')}
               </Button>
             </div>
           </div>
@@ -403,7 +404,7 @@ export function ProfilePage() {
         }}
       >
         <LogOutIcon className="size-4" />
-        Sign out
+        {t('profile.signOut')}
       </Button>
     </div>
   )

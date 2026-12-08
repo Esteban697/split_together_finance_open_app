@@ -16,12 +16,14 @@ import {
   firebaseAuth,
   firebaseErrorMessage,
 } from '../lib/firebase'
+import { useI18n } from '../i18n'
 import type { Me } from '../lib/types'
 import { AuthContext, type AuthContextValue, type AuthStatus } from './context'
 
 const DEV_TOKEN_STORAGE_KEY = 'splittogether.devToken'
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const { t } = useI18n()
   const [status, setStatus] = useState<AuthStatus>('loading')
   const [token, setToken] = useState<string | null>(null)
   const [me, setMe] = useState<Me | null>(null)
@@ -97,20 +99,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signInWithPassword = useCallback(async (email: string, password: string) => {
     if (!firebaseAuth) {
-      throw new Error('Firebase Authentication is not configured.')
+      throw new Error(t('auth.notConfigured'))
     }
     try {
       const credential = await signInWithEmailAndPassword(firebaseAuth, email, password)
       setToken(await credential.user.getIdToken())
     } catch (error) {
-      throw new Error(firebaseErrorMessage(error))
+      throw new Error(firebaseErrorMessage(error, t))
     }
-  }, [])
+  }, [t])
 
   const signUpWithPassword = useCallback(
     async (email: string, password: string, displayName: string) => {
       if (!firebaseAuth) {
-        throw new Error('Firebase Authentication is not configured.')
+        throw new Error(t('auth.notConfigured'))
       }
       try {
         const credential = await createUserWithEmailAndPassword(
@@ -134,40 +136,40 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setToken(await credential.user.getIdToken(true))
         return { verificationSent }
       } catch (error) {
-        throw new Error(firebaseErrorMessage(error))
+        throw new Error(firebaseErrorMessage(error, t))
       }
     },
-    [],
+    [t],
   )
 
   const sendPasswordReset = useCallback(async (email: string) => {
     if (!firebaseAuth) {
-      throw new Error('Firebase Authentication is not configured.')
+      throw new Error(t('auth.notConfigured'))
     }
     try {
       await sendPasswordResetEmail(firebaseAuth, email)
     } catch (error) {
-      throw new Error(firebaseErrorMessage(error))
+      throw new Error(firebaseErrorMessage(error, t))
     }
-  }, [])
+  }, [t])
 
   const sendVerificationEmail = useCallback(async () => {
     if (!firebaseAuth?.currentUser) {
-      throw new Error('Sign in again to verify your email.')
+      throw new Error(t('auth.signInAgainVerify'))
     }
     try {
       await sendEmailVerification(firebaseAuth.currentUser)
       await firebaseAuth.currentUser.reload()
       setEmailVerified(firebaseAuth.currentUser.emailVerified)
     } catch (error) {
-      throw new Error(firebaseErrorMessage(error))
+      throw new Error(firebaseErrorMessage(error, t))
     }
-  }, [])
+  }, [t])
 
   const signInWithDevToken = useCallback(async (value: string) => {
     const trimmed = value.trim()
     if (!trimmed) {
-      throw new Error('Paste a development token first.')
+      throw new Error(t('auth.pasteDevToken'))
     }
     const profile = await api.getMe(trimmed)
     window.localStorage.setItem(DEV_TOKEN_STORAGE_KEY, trimmed)
@@ -175,7 +177,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setMe(profile)
     setEmailVerified(true)
     setStatus('signed-in')
-  }, [])
+  }, [t])
 
   const signOut = useCallback(async () => {
     if (firebaseAuth) {

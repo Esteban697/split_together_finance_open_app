@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 
 import { useAuth } from '../auth/context'
+import { useI18n } from '../i18n'
 import { api, errorMessage } from '../lib/api'
 import {
   categoryLabel,
@@ -20,12 +21,19 @@ import {
 } from '../components/ui'
 import { ArrowLeftIcon, PencilIcon, TrashIcon } from '../components/icons'
 
-const SPLIT_LABELS: Record<SplitMethod, string> = {
-  equal: 'Equally',
-  exact: 'Exact amounts',
-  percentage: 'Percentages',
-  weighted: 'Weighted shares',
-  itemized: 'Itemized',
+const SPLIT_LABELS: Record<
+  SplitMethod,
+  | 'expenses.split.equal'
+  | 'expenses.split.exact'
+  | 'expenses.split.percentage'
+  | 'expenses.split.weighted'
+  | 'expenses.split.itemized'
+> = {
+  equal: 'expenses.split.equal',
+  exact: 'expenses.split.exact',
+  percentage: 'expenses.split.percentage',
+  weighted: 'expenses.split.weighted',
+  itemized: 'expenses.split.itemized',
 }
 
 interface ExpenseDetailData {
@@ -40,13 +48,14 @@ export function ExpenseDetailPage() {
     expenseId: string
   }>()
   const { token, me } = useAuth()
+  const { locale, t } = useI18n()
   const navigate = useNavigate()
   const [actionError, setActionError] = useState<string | null>(null)
   const [deleting, setDeleting] = useState(false)
 
   const result = useAsync<ExpenseDetailData>(async () => {
     if (!token || !groupId || !expenseId) {
-      throw new Error('Expense not found.')
+      throw new Error(t('expenses.detail.notFound'))
     }
     const [expense, group, members] = await Promise.all([
       api.getExpense(token, expenseId),
@@ -54,14 +63,14 @@ export function ExpenseDetailPage() {
       api.listMembers(token, groupId),
     ])
     return { expense, group, members }
-  }, [token, groupId, expenseId])
+  }, [token, groupId, expenseId, t])
 
   if (result.loading && !result.data) {
     return <PageSpinner />
   }
 
   if (result.error) {
-    return <Alert>{errorMessage(result.error)}</Alert>
+    return <Alert>{errorMessage(result.error, t)}</Alert>
   }
 
   if (!result.data) {
@@ -72,7 +81,7 @@ export function ExpenseDetailPage() {
   const names = new Map(
     members.map((member) => [member.user_id, member.display_name] as const),
   )
-  const nameFor = (userId: string) => names.get(userId) ?? 'Member'
+  const nameFor = (userId: string) => names.get(userId) ?? t('common.memberFallback')
   const canChange =
     expense.created_by === me?.id || group.my_role === 'admin'
   const editable = canChange && group.archived_at === null
@@ -82,7 +91,7 @@ export function ExpenseDetailPage() {
       return
     }
     const confirmed = window.confirm(
-      `Delete “${expense.description}”? It disappears from balances but the record is kept.`,
+      t('expenses.detail.deleteConfirm', { description: expense.description }),
     )
     if (!confirmed) {
       return
@@ -93,7 +102,7 @@ export function ExpenseDetailPage() {
       await api.deleteExpense(token, expense.id)
       navigate(`/groups/${group.id}?tab=expenses`)
     } catch (deleteError) {
-      setActionError(errorMessage(deleteError))
+      setActionError(errorMessage(deleteError, t))
     } finally {
       setDeleting(false)
     }
@@ -116,12 +125,12 @@ export function ExpenseDetailPage() {
               {expense.description}
             </h1>
             <p className="mt-1 text-3xl font-semibold text-mint-300">
-              {formatMoney(expense.amount_minor, expense.currency)}
+              {formatMoney(expense.amount_minor, expense.currency, locale)}
             </p>
             <div className="mt-2 flex flex-wrap items-center gap-2">
-              <Badge tone="slate">{categoryLabel(expense.category)}</Badge>
-              <Badge tone="slate">{formatDate(expense.expense_date)}</Badge>
-              <Badge tone="mint">{SPLIT_LABELS[expense.split_method]}</Badge>
+              <Badge tone="slate">{categoryLabel(expense.category, t)}</Badge>
+              <Badge tone="slate">{formatDate(expense.expense_date, locale)}</Badge>
+              <Badge tone="mint">{t(SPLIT_LABELS[expense.split_method])}</Badge>
             </div>
           </div>
 
@@ -136,11 +145,11 @@ export function ExpenseDetailPage() {
                 }
               >
                 <PencilIcon className="size-4" />
-                Edit
+                {t('expenses.detail.edit')}
               </Button>
               <Button variant="danger" onClick={deleteExpense} disabled={deleting}>
                 {deleting ? <Spinner /> : <TrashIcon className="size-4" />}
-                Delete
+                {t('expenses.detail.delete')}
               </Button>
             </div>
           ) : null}
@@ -148,12 +157,14 @@ export function ExpenseDetailPage() {
       </div>
 
       {actionError ? <Alert>{actionError}</Alert> : null}
-      {group.archived_at ? <Alert tone="info">This group is archived.</Alert> : null}
+      {group.archived_at ? (
+        <Alert tone="info">{t('expenses.detail.archived')}</Alert>
+      ) : null}
 
       <div className="grid gap-4 sm:grid-cols-2">
         <Card className="space-y-2">
           <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-400">
-            Paid by
+            {t('expenses.detail.paidBy')}
           </h2>
           {expense.payer_allocations.map((allocation) => (
             <div
@@ -162,7 +173,7 @@ export function ExpenseDetailPage() {
             >
               <span className="text-slate-300">{nameFor(allocation.user_id)}</span>
               <span className="font-medium text-white">
-                {formatMoney(allocation.amount_minor, expense.currency)}
+                {formatMoney(allocation.amount_minor, expense.currency, locale)}
               </span>
             </div>
           ))}
@@ -170,7 +181,7 @@ export function ExpenseDetailPage() {
 
         <Card className="space-y-2">
           <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-400">
-            Split between
+            {t('expenses.detail.splitBetween')}
           </h2>
           {expense.allocations.map((allocation) => (
             <div
@@ -179,7 +190,7 @@ export function ExpenseDetailPage() {
             >
               <span className="text-slate-300">{nameFor(allocation.user_id)}</span>
               <span className="font-medium text-white">
-                {formatMoney(allocation.amount_minor, expense.currency)}
+                {formatMoney(allocation.amount_minor, expense.currency, locale)}
               </span>
             </div>
           ))}
@@ -189,15 +200,17 @@ export function ExpenseDetailPage() {
       {expense.notes ? (
         <Card className="space-y-2">
           <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-400">
-            Notes
+            {t('expenses.detail.notes')}
           </h2>
           <p className="whitespace-pre-wrap text-sm text-slate-300">{expense.notes}</p>
         </Card>
       ) : null}
 
       <p className="text-xs text-slate-500">
-        Added by {nameFor(expense.created_by)} ·{' '}
-        {new Date(expense.created_at).toLocaleString()}
+        {t('expenses.detail.addedBy', {
+          name: nameFor(expense.created_by),
+          date: new Date(expense.created_at).toLocaleString(locale),
+        })}
       </p>
     </div>
   )

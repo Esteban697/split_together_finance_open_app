@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 
 import { useAuth } from '../../auth/context'
+import { useI18n } from '../../i18n'
 import { api, errorMessage } from '../../lib/api'
 import { CURRENCIES } from '../../lib/format'
 import type { Group, InvitationCreated } from '../../lib/types'
@@ -24,6 +25,7 @@ export function SettingsTab({
   onChanged: () => void
 }) {
   const { token } = useAuth()
+  const { locale, t } = useI18n()
   const isAdmin = group.my_role === 'admin'
 
   const [name, setName] = useState(group.name)
@@ -58,10 +60,10 @@ export function SettingsTab({
         description: description.trim() || null,
         currency,
       })
-      setNotice('Group updated.')
+      setNotice(t('settings.updated'))
       onChanged()
     } catch (saveError) {
-      setError(errorMessage(saveError))
+      setError(errorMessage(saveError, t))
     } finally {
       setSaving(false)
     }
@@ -72,7 +74,7 @@ export function SettingsTab({
       return
     }
     const confirmed = window.confirm(
-      `Archive ${group.name}? Archived groups become read-only.`,
+      t('settings.archiveConfirm', { group: group.name }),
     )
     if (!confirmed) {
       return
@@ -81,10 +83,10 @@ export function SettingsTab({
     setNotice(null)
     try {
       await api.archiveGroup(token, group.id)
-      setNotice('Group archived.')
+      setNotice(t('settings.archivedNotice'))
       onChanged()
     } catch (archiveError) {
-      setError(errorMessage(archiveError))
+      setError(errorMessage(archiveError, t))
     }
   }
 
@@ -98,7 +100,7 @@ export function SettingsTab({
     try {
       setInvitation(await api.createInvitation(token, group.id))
     } catch (inviteCreationError) {
-      setInviteError(errorMessage(inviteCreationError))
+      setInviteError(errorMessage(inviteCreationError, t))
     } finally {
       setCreatingInvite(false)
     }
@@ -116,29 +118,27 @@ export function SettingsTab({
       await navigator.clipboard.writeText(inviteLink)
       setCopied(true)
     } catch {
-      setInviteError('Copy failed; select the link and copy it manually.')
+      setInviteError(t('settings.copyFailed'))
     }
   }
 
   if (!isAdmin) {
     return (
       <Card className="space-y-2">
-        <h2 className="text-lg font-semibold text-white">Group settings</h2>
-        <p className="text-sm text-slate-400">
-          Only group admins can change settings, archive the group or create invites.
-        </p>
+        <h2 className="text-lg font-semibold text-white">{t('settings.title')}</h2>
+        <p className="text-sm text-slate-400">{t('settings.adminOnly')}</p>
         <dl className="grid gap-1 text-sm text-slate-300">
           <div className="flex justify-between gap-4">
-            <dt className="text-slate-500">Currency</dt>
+            <dt className="text-slate-500">{t('settings.currency')}</dt>
             <dd>{group.currency}</dd>
           </div>
           <div className="flex justify-between gap-4">
-            <dt className="text-slate-500">Members</dt>
+            <dt className="text-slate-500">{t('settings.members')}</dt>
             <dd>{group.member_count}</dd>
           </div>
           <div className="flex justify-between gap-4">
-            <dt className="text-slate-500">Created</dt>
-            <dd>{new Date(group.created_at).toLocaleDateString()}</dd>
+            <dt className="text-slate-500">{t('settings.created')}</dt>
+            <dd>{new Date(group.created_at).toLocaleDateString(locale)}</dd>
           </div>
         </dl>
       </Card>
@@ -149,9 +149,9 @@ export function SettingsTab({
     <div className="space-y-4">
       <Card>
         <form className="space-y-4" onSubmit={saveSettings}>
-          <h2 className="text-lg font-semibold text-white">Group settings</h2>
+          <h2 className="text-lg font-semibold text-white">{t('settings.title')}</h2>
 
-          <Field label="Group name">
+          <Field label={t('settings.groupName')}>
             <Input
               value={name}
               onChange={(event) => setName(event.target.value)}
@@ -160,7 +160,7 @@ export function SettingsTab({
             />
           </Field>
 
-          <Field label="Description" hint="Optional">
+          <Field label={t('settings.description')} hint={t('common.optional')}>
             <Textarea
               rows={3}
               value={description}
@@ -169,10 +169,7 @@ export function SettingsTab({
             />
           </Field>
 
-          <Field
-            label="Currency"
-            hint="The currency locks once expenses exist; the API refuses changes after that."
-          >
+          <Field label={t('settings.currency')} hint={t('settings.currencyHint')}>
             <Select
               value={currency}
               onChange={(event) => setCurrency(event.target.value)}
@@ -190,12 +187,10 @@ export function SettingsTab({
 
           <Button type="submit" disabled={saving || group.archived_at !== null}>
             {saving ? <Spinner /> : null}
-            Save changes
+            {t('settings.save')}
           </Button>
           {group.archived_at ? (
-            <p className="text-xs text-slate-500">
-              This group is archived and read-only.
-            </p>
+            <p className="text-xs text-slate-500">{t('settings.archivedReadOnly')}</p>
           ) : null}
         </form>
       </Card>
@@ -203,16 +198,15 @@ export function SettingsTab({
       {!group.archived_at ? (
         <Card className="space-y-3">
           <div>
-            <h2 className="text-lg font-semibold text-white">Invite people</h2>
-            <p className="mt-1 text-xs text-slate-500">
-              Invite links are single-use and expire after 7 days. The person must sign in
-              before accepting.
-            </p>
+            <h2 className="text-lg font-semibold text-white">
+              {t('settings.inviteTitle')}
+            </h2>
+            <p className="mt-1 text-xs text-slate-500">{t('settings.inviteHint')}</p>
           </div>
 
           <Button variant="secondary" onClick={createInvitation} disabled={creatingInvite}>
             {creatingInvite ? <Spinner /> : null}
-            Create invite link
+            {t('settings.createInvite')}
           </Button>
 
           {inviteError ? <Alert>{inviteError}</Alert> : null}
@@ -222,7 +216,7 @@ export function SettingsTab({
               <code className="block break-all text-xs text-mint-300">{inviteLink}</code>
               <Button variant="secondary" onClick={copyInviteLink}>
                 <CopyIcon className="size-4" />
-                {copied ? 'Copied' : 'Copy link'}
+                {copied ? t('settings.copied') : t('settings.copyLink')}
               </Button>
             </div>
           ) : null}
@@ -232,14 +226,13 @@ export function SettingsTab({
       {!group.archived_at ? (
         <Card className="space-y-3 border-rose-400/20">
           <div>
-            <h2 className="text-lg font-semibold text-white">Archive group</h2>
-            <p className="mt-1 text-xs text-slate-500">
-              Archiving keeps all expenses, balances and history, but makes the group
-              read-only.
-            </p>
+            <h2 className="text-lg font-semibold text-white">
+              {t('settings.archiveTitle')}
+            </h2>
+            <p className="mt-1 text-xs text-slate-500">{t('settings.archiveHint')}</p>
           </div>
           <Button variant="danger" onClick={archiveGroup}>
-            Archive group
+            {t('settings.archiveButton')}
           </Button>
         </Card>
       ) : null}

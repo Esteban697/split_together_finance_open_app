@@ -1,6 +1,7 @@
 import { useState } from 'react'
 
 import { useAuth } from '../../auth/context'
+import { useI18n } from '../../i18n'
 import { api, errorMessage } from '../../lib/api'
 import { formatDate } from '../../lib/format'
 import type { Group, Member } from '../../lib/types'
@@ -17,6 +18,7 @@ export function MembersTab({
   onChanged: () => void
 }) {
   const { token, me } = useAuth()
+  const { locale, t } = useI18n()
   const [error, setError] = useState<string | null>(null)
   const [removingId, setRemovingId] = useState<string | null>(null)
 
@@ -25,7 +27,10 @@ export function MembersTab({
       return
     }
     const confirmed = window.confirm(
-      `Remove ${member.display_name} from ${group.name}? Their history and balances are kept.`,
+      t('members.removeConfirm', {
+        name: member.display_name,
+        group: group.name,
+      }),
     )
     if (!confirmed) {
       return
@@ -36,7 +41,7 @@ export function MembersTab({
       await api.removeMember(token, group.id, member.user_id)
       onChanged()
     } catch (removeError) {
-      setError(errorMessage(removeError))
+      setError(errorMessage(removeError, t))
     } finally {
       setRemovingId(null)
     }
@@ -61,14 +66,20 @@ export function MembersTab({
                 <p className="truncate text-sm font-medium text-white">
                   {member.display_name}
                   {member.user_id === me?.id ? (
-                    <span className="text-slate-500"> (you)</span>
+                    <span className="text-slate-500"> {t('common.you')}</span>
                   ) : null}
                 </p>
-                {member.role === 'admin' ? <Badge tone="mint">Admin</Badge> : null}
-                {member.status === 'invited' ? <Badge tone="amber">Invited</Badge> : null}
+                {member.role === 'admin' ? (
+                  <Badge tone="mint">{t('common.admin')}</Badge>
+                ) : null}
+                {member.status === 'invited' ? (
+                  <Badge tone="amber">{t('common.invited')}</Badge>
+                ) : null}
               </div>
               <p className="text-xs text-slate-500">
-                Joined {formatDate(member.joined_at.slice(0, 10))}
+                {t('members.joined', {
+                  date: formatDate(member.joined_at.slice(0, 10), locale),
+                })}
               </p>
             </div>
 
@@ -80,7 +91,7 @@ export function MembersTab({
                 className="px-2"
                 onClick={() => removeMember(member)}
                 disabled={removingId === member.user_id}
-                aria-label={`Remove ${member.display_name}`}
+                aria-label={t('members.removeAria', { name: member.display_name })}
               >
                 {removingId === member.user_id ? (
                   <Spinner />
@@ -93,10 +104,7 @@ export function MembersTab({
         ))}
       </div>
 
-      <p className="text-xs text-slate-500">
-        Removed members keep their historical expenses and balances. Use Settings to create an
-        invite link for someone new.
-      </p>
+      <p className="text-xs text-slate-500">{t('members.footer')}</p>
     </div>
   )
 }

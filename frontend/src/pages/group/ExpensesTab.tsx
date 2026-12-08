@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 
 import { useAuth } from '../../auth/context'
+import { useI18n } from '../../i18n'
 import { api, errorMessage } from '../../lib/api'
 import type { Expense, Group, Member } from '../../lib/types'
 import { ExpenseRow } from '../../components/ExpenseRow'
@@ -16,6 +17,7 @@ export function ExpensesTab({
   members: Member[]
 }) {
   const { token, me } = useAuth()
+  const { t } = useI18n()
   const navigate = useNavigate()
   const [items, setItems] = useState<Expense[]>([])
   const [cursor, setCursor] = useState<string | null>(null)
@@ -47,7 +49,7 @@ export function ExpensesTab({
       },
       (loadError: unknown) => {
         if (active) {
-          setError(errorMessage(loadError))
+          setError(errorMessage(loadError, t))
           setLoading(false)
         }
       },
@@ -56,7 +58,7 @@ export function ExpensesTab({
     return () => {
       active = false
     }
-  }, [token, group.id])
+  }, [token, group.id, t])
 
   async function loadMore() {
     if (!token || !cursor) {
@@ -68,7 +70,7 @@ export function ExpensesTab({
       setItems((previous) => [...previous, ...page.items])
       setCursor(page.next_cursor)
     } catch (loadError) {
-      setError(errorMessage(loadError))
+      setError(errorMessage(loadError, t))
     } finally {
       setLoadingMore(false)
     }
@@ -89,19 +91,17 @@ export function ExpensesTab({
   if (items.length === 0) {
     return (
       <EmptyState
-        title="No expenses yet"
+        title={t('expenses.emptyTitle')}
         action={
           group.archived_at ? undefined : (
             <Button onClick={() => navigate(`/groups/${group.id}/expenses/new`)}>
               <PlusIcon className="size-4" />
-              Add the first expense
+              {t('expenses.addFirst')}
             </Button>
           )
         }
       >
-        {group.archived_at
-          ? 'This group is archived and read-only.'
-          : 'Add an expense to start tracking who owes what.'}
+        {group.archived_at ? t('expenses.emptyArchived') : t('expenses.emptyBody')}
       </EmptyState>
     )
   }
@@ -128,7 +128,7 @@ export function ExpensesTab({
           disabled={loadingMore}
         >
           {loadingMore ? <Spinner /> : null}
-          Load more
+          {t('expenses.loadMore')}
         </Button>
       ) : null}
     </div>

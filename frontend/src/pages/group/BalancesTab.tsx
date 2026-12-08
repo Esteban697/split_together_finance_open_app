@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 
 import { useAuth } from '../../auth/context'
+import { useI18n } from '../../i18n'
 import { api, errorMessage } from '../../lib/api'
 import { cn } from '../../lib/cn'
 import {
@@ -27,14 +28,6 @@ import {
   Spinner,
 } from '../../components/ui'
 
-function memberNetLabel(member: MemberBalance, currency: string): string {
-  if (member.net_minor === 0) {
-    return 'Settled up'
-  }
-  const amount = formatMoney(Math.abs(member.net_minor), currency)
-  return member.net_minor > 0 ? `is owed ${amount}` : `owes ${amount}`
-}
-
 function MemberNetRow({
   member,
   currency,
@@ -42,6 +35,15 @@ function MemberNetRow({
   member: MemberBalance
   currency: string
 }) {
+  const { locale, t } = useI18n()
+  const amount = formatMoney(Math.abs(member.net_minor), currency, locale)
+  const label =
+    member.net_minor === 0
+      ? t('balances.memberSettled')
+      : member.net_minor > 0
+        ? t('balances.memberIsOwed', { amount })
+        : t('balances.memberOwes', { amount })
+
   return (
     <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/5 p-3">
       <span className="flex size-9 items-center justify-center rounded-full bg-white/5 text-xs font-semibold text-slate-300">
@@ -52,11 +54,11 @@ function MemberNetRow({
           <p className="truncate text-sm font-medium text-white">
             {member.display_name}
           </p>
-          {member.status === 'removed' ? <Badge>Removed</Badge> : null}
+          {member.status === 'removed' ? (
+            <Badge>{t('common.removed')}</Badge>
+          ) : null}
         </div>
-        <p className="text-xs text-slate-500">
-          {memberNetLabel(member, currency)}
-        </p>
+        <p className="text-xs text-slate-500">{label}</p>
       </div>
       <p
         className={cn(
@@ -68,7 +70,7 @@ function MemberNetRow({
               : 'text-slate-400',
         )}
       >
-        {formatMoney(Math.abs(member.net_minor), currency)}
+        {amount}
       </p>
     </div>
   )
@@ -76,6 +78,7 @@ function MemberNetRow({
 
 export function BalancesTab({ group }: { group: Group }) {
   const { token } = useAuth()
+  const { locale, t } = useI18n()
   const [refreshKey, setRefreshKey] = useState(0)
   const [fromId, setFromId] = useState('')
   const [toId, setToId] = useState('')
@@ -88,7 +91,7 @@ export function BalancesTab({ group }: { group: Group }) {
   const result = useAsync(
     async () => {
       if (!token) {
-        throw new Error('Missing token.')
+        throw new Error(t('balances.missingToken'))
       }
       const [balances, suggestions, history] = await Promise.all([
         api.getBalances(token, group.id),
@@ -97,7 +100,7 @@ export function BalancesTab({ group }: { group: Group }) {
       ])
       return { balances, suggestions, history }
     },
-    [token, group.id, refreshKey],
+    [token, group.id, refreshKey, t],
   )
 
   if (result.loading && !result.data) {
@@ -105,7 +108,7 @@ export function BalancesTab({ group }: { group: Group }) {
   }
 
   if (result.error) {
-    return <Alert>{errorMessage(result.error)}</Alert>
+    return <Alert>{errorMessage(result.error, t)}</Alert>
   }
 
   if (!result.data) {
@@ -137,11 +140,11 @@ export function BalancesTab({ group }: { group: Group }) {
     }
     const amountMinor = parseMoneyToMinor(amount, group.currency)
     if (amountMinor === null || amountMinor <= 0) {
-      setError('Enter a valid settlement amount.')
+      setError(t('balances.invalidAmount'))
       return
     }
     if (!fromId || !toId || fromId === toId) {
-      setError('Choose two different members.')
+      setError(t('balances.chooseMembers'))
       return
     }
 
@@ -159,10 +162,10 @@ export function BalancesTab({ group }: { group: Group }) {
       setNotes('')
       setFromId('')
       setToId('')
-      setNotice('Settlement recorded.')
+      setNotice(t('balances.settlementRecorded'))
       setRefreshKey((key) => key + 1)
     } catch (submitError) {
-      setError(errorMessage(submitError))
+      setError(errorMessage(submitError, t))
     } finally {
       setSaving(false)
     }
@@ -171,7 +174,9 @@ export function BalancesTab({ group }: { group: Group }) {
   return (
     <div className="space-y-6">
       <section className="space-y-3">
-        <h2 className="text-lg font-semibold text-white">Member balances</h2>
+        <h2 className="text-lg font-semibold text-white">
+          {t('balances.memberBalances')}
+        </h2>
         <div className="space-y-2">
           {balances.members.map((member) => (
             <MemberNetRow
@@ -184,12 +189,10 @@ export function BalancesTab({ group }: { group: Group }) {
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-lg font-semibold text-white">Suggested transfers</h2>
+        <h2 className="text-lg font-semibold text-white">{t('balances.suggested')}</h2>
         {suggestions.suggestions.length === 0 ? (
           <Card>
-            <p className="text-sm text-slate-400">
-              Everyone is settled up. No transfers needed.
-            </p>
+            <p className="text-sm text-slate-400">{t('balances.everyoneSettled')}</p>
           </Card>
         ) : (
           <div className="space-y-2">
@@ -200,17 +203,19 @@ export function BalancesTab({ group }: { group: Group }) {
               >
                 <div>
                   <p className="text-sm text-white">
-                    <span className="font-medium">{suggestion.from_display_name}</span>
-                    {' pays '}
-                    <span className="font-medium">{suggestion.to_display_name}</span>
+                    {t('balances.pays', {
+                      from: suggestion.from_display_name,
+                      to: suggestion.to_display_name,
+                    })}
                   </p>
                   <p className="text-xs text-slate-500">
-                    {formatMoney(suggestion.amount_minor, suggestions.currency)} · advisory
+                    {formatMoney(suggestion.amount_minor, suggestions.currency, locale)} ·{' '}
+                    {t('balances.advisory')}
                   </p>
                 </div>
                 {group.archived_at ? null : (
                   <Button variant="secondary" onClick={() => prefill(suggestion)}>
-                    Record
+                    {t('balances.record')}
                   </Button>
                 )}
               </Card>
@@ -226,38 +231,42 @@ export function BalancesTab({ group }: { group: Group }) {
           className="space-y-3 rounded-2xl border border-white/10 bg-white/5 p-4"
         >
           <div>
-            <h2 className="text-lg font-semibold text-white">Record a settlement</h2>
-            <p className="mt-1 text-xs text-slate-500">
-              Record a transfer that already happened outside the app. It does not move money.
-            </p>
+            <h2 className="text-lg font-semibold text-white">
+              {t('balances.recordTitle')}
+            </h2>
+            <p className="mt-1 text-xs text-slate-500">{t('balances.recordHint')}</p>
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="From (payer)">
+            <Field label={t('balances.from')}>
               <Select value={fromId} onChange={(event) => setFromId(event.target.value)}>
-                <option value="">Select a member</option>
+                <option value="">{t('common.selectMember')}</option>
                 {debtors.map((member) => (
                   <option key={member.user_id} value={member.user_id}>
-                    {member.display_name} · owes{' '}
-                    {formatMoney(-member.net_minor, balances.currency)}
+                    {t('balances.owesOption', {
+                      name: member.display_name,
+                      amount: formatMoney(-member.net_minor, balances.currency, locale),
+                    })}
                   </option>
                 ))}
               </Select>
             </Field>
-            <Field label="To (recipient)">
+            <Field label={t('balances.to')}>
               <Select value={toId} onChange={(event) => setToId(event.target.value)}>
-                <option value="">Select a member</option>
+                <option value="">{t('common.selectMember')}</option>
                 {creditors.map((member) => (
                   <option key={member.user_id} value={member.user_id}>
-                    {member.display_name} · is owed{' '}
-                    {formatMoney(member.net_minor, balances.currency)}
+                    {t('balances.isOwedOption', {
+                      name: member.display_name,
+                      amount: formatMoney(member.net_minor, balances.currency, locale),
+                    })}
                   </option>
                 ))}
               </Select>
             </Field>
           </div>
 
-          <Field label="Amount">
+          <Field label={t('balances.amount')}>
             <Input
               inputMode="decimal"
               value={amount}
@@ -267,11 +276,11 @@ export function BalancesTab({ group }: { group: Group }) {
             />
           </Field>
 
-          <Field label="Notes" hint="Optional">
+          <Field label={t('balances.notes')} hint={t('common.optional')}>
             <Input
               value={notes}
               onChange={(event) => setNotes(event.target.value)}
-              placeholder="Bank transfer, cash, Bizum…"
+              placeholder={t('balances.notesPlaceholder')}
               maxLength={500}
             />
           </Field>
@@ -281,14 +290,14 @@ export function BalancesTab({ group }: { group: Group }) {
 
           <Button type="submit" disabled={saving}>
             {saving ? <Spinner /> : null}
-            Record settlement
+            {t('balances.recordSettlement')}
           </Button>
         </form>
       ) : null}
 
       {history.items.length > 0 ? (
         <section className="space-y-3">
-          <h2 className="text-lg font-semibold text-white">Recent settlements</h2>
+          <h2 className="text-lg font-semibold text-white">{t('balances.recent')}</h2>
           <div className="space-y-2">
             {history.items.map((settlement) => (
               <div
@@ -300,12 +309,12 @@ export function BalancesTab({ group }: { group: Group }) {
                     {settlement.from_display_name} → {settlement.to_display_name}
                   </p>
                   <p className="text-xs text-slate-500">
-                    {formatDate(settlement.settlement_date)}
+                    {formatDate(settlement.settlement_date, locale)}
                     {settlement.notes ? ` · ${settlement.notes}` : ''}
                   </p>
                 </div>
                 <p className="shrink-0 text-sm font-medium text-mint-300">
-                  {formatMoney(settlement.amount_minor, settlement.currency)}
+                  {formatMoney(settlement.amount_minor, settlement.currency, locale)}
                 </p>
               </div>
             ))}

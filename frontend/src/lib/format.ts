@@ -1,3 +1,8 @@
+import type {
+  Translate,
+  TranslationKey,
+} from '../i18n/translations'
+
 export const CURRENCIES = [
   'EUR',
   'USD',
@@ -28,21 +33,22 @@ export const EXPENSE_CATEGORIES = [
   'other',
 ] as const
 
-const CATEGORY_LABELS: Record<string, string> = {
-  food_drink: 'Food & drink',
-  groceries: 'Groceries',
-  housing: 'Housing',
-  transportation: 'Transportation',
-  travel: 'Travel',
-  shopping: 'Shopping',
-  entertainment: 'Entertainment',
-  health: 'Health',
-  utilities: 'Utilities',
-  other: 'Other',
+const CATEGORY_KEYS: Record<string, TranslationKey> = {
+  food_drink: 'categories.food_drink',
+  groceries: 'categories.groceries',
+  housing: 'categories.housing',
+  transportation: 'categories.transportation',
+  travel: 'categories.travel',
+  shopping: 'categories.shopping',
+  entertainment: 'categories.entertainment',
+  health: 'categories.health',
+  utilities: 'categories.utilities',
+  other: 'categories.other',
 }
 
-export function categoryLabel(category: string): string {
-  return CATEGORY_LABELS[category] ?? category
+export function categoryLabel(category: string, t: Translate): string {
+  const key = CATEGORY_KEYS[category]
+  return key ? t(key) : category
 }
 
 export function currencyFractionDigits(currency: string): number {
@@ -57,10 +63,14 @@ export function currencyFractionDigits(currency: string): number {
   }
 }
 
-export function formatMoney(amountMinor: number, currency: string): string {
+export function formatMoney(
+  amountMinor: number,
+  currency: string,
+  locale?: string,
+): string {
   const digits = currencyFractionDigits(currency)
   try {
-    return new Intl.NumberFormat(undefined, {
+    return new Intl.NumberFormat(locale, {
       style: 'currency',
       currency,
     }).format(amountMinor / 10 ** digits)
@@ -93,12 +103,12 @@ export function parseMoneyToMinor(value: string, currency: string): number | nul
   return Number.isSafeInteger(minor) ? minor : null
 }
 
-export function formatDate(value: string): string {
+export function formatDate(value: string, locale?: string): string {
   const date = new Date(`${value}T00:00:00`)
   if (Number.isNaN(date.getTime())) {
     return value
   }
-  return date.toLocaleDateString(undefined, {
+  return date.toLocaleDateString(locale, {
     month: 'short',
     day: 'numeric',
     year: 'numeric',
@@ -119,12 +129,4 @@ export function initials(name: string | null | undefined): string {
     .slice(0, 2)
     .map((part) => part[0]?.toUpperCase() ?? '')
     .join('')
-}
-
-export function netPhrase(netMinor: number, currency: string): string {
-  if (netMinor === 0) {
-    return 'Settled up'
-  }
-  const amount = formatMoney(Math.abs(netMinor), currency)
-  return netMinor > 0 ? `You are owed ${amount}` : `You owe ${amount}`
 }

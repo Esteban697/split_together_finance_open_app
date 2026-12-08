@@ -1,6 +1,7 @@
 import { Link, Outlet, Route, Routes } from 'react-router-dom'
 
 import { useAuth } from './auth/context'
+import { useI18n } from './i18n'
 import { AppShell } from './components/AppShell'
 import { Spinner } from './components/ui'
 import { SignInPage } from './pages/SignInPage'
@@ -32,14 +33,14 @@ function RequireAuth() {
 }
 
 function NotFound() {
+  const { t } = useI18n()
+
   return (
     <div className="space-y-3 py-12 text-center">
-      <h1 className="text-2xl font-semibold text-white">Page not found</h1>
-      <p className="text-sm text-slate-400">
-        The page you were looking for does not exist.
-      </p>
+      <h1 className="text-2xl font-semibold text-white">{t('app.notFoundTitle')}</h1>
+      <p className="text-sm text-slate-400">{t('app.notFoundBody')}</p>
       <Link to="/" className="text-sm text-mint-300 hover:text-mint-200">
-        Back home
+        {t('app.backHome')}
       </Link>
     </div>
   )

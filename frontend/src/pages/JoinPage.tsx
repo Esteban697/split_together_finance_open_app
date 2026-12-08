@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 
 import { useAuth } from '../auth/context'
+import { useI18n } from '../i18n'
 import { ApiError, api, errorMessage } from '../lib/api'
 import type { Group } from '../lib/types'
 import { Alert, Button, Card, Spinner } from '../components/ui'
@@ -15,6 +16,7 @@ type JoinState =
 export function JoinPage() {
   const { token: invitationToken } = useParams<{ token: string }>()
   const { token } = useAuth()
+  const { t } = useI18n()
   const [state, setState] = useState<JoinState>({ status: 'working' })
   const acceptStarted = useRef(false)
 
@@ -33,10 +35,10 @@ export function JoinPage() {
           setState({ status: 'already-member' })
           return
         }
-        setState({ status: 'error', message: errorMessage(joinError) })
+        setState({ status: 'error', message: errorMessage(joinError, t) })
       },
     )
-  }, [token, invitationToken])
+  }, [token, invitationToken, t])
 
   return (
     <div className="flex justify-center py-8">
@@ -46,21 +48,21 @@ export function JoinPage() {
             <div className="flex justify-center text-mint-300">
               <Spinner className="size-6" />
             </div>
-            <h1 className="text-lg font-semibold text-white">Joining group…</h1>
-            <p className="text-sm text-slate-400">Accepting the invitation.</p>
+            <h1 className="text-lg font-semibold text-white">
+              {t('join.workingTitle')}
+            </h1>
+            <p className="text-sm text-slate-400">{t('join.workingBody')}</p>
           </>
         ) : null}
 
         {state.status === 'joined' ? (
           <>
             <h1 className="text-lg font-semibold text-white">
-              You joined {state.group.name}
+              {t('join.joinedTitle', { group: state.group.name })}
             </h1>
-            <p className="text-sm text-slate-400">
-              You can now add expenses, see balances and settle up.
-            </p>
+            <p className="text-sm text-slate-400">{t('join.joinedBody')}</p>
             <Link to={`/groups/${state.group.id}`}>
-              <Button className="w-full">Open group</Button>
+              <Button className="w-full">{t('join.openGroup')}</Button>
             </Link>
           </>
         ) : null}
@@ -68,14 +70,12 @@ export function JoinPage() {
         {state.status === 'already-member' ? (
           <>
             <h1 className="text-lg font-semibold text-white">
-              You are already a member
+              {t('join.alreadyTitle')}
             </h1>
-            <p className="text-sm text-slate-400">
-              This invite was used before, or you already belong to the group.
-            </p>
+            <p className="text-sm text-slate-400">{t('join.alreadyBody')}</p>
             <Link to="/groups">
               <Button className="w-full" variant="secondary">
-                Go to your groups
+                {t('join.goGroups')}
               </Button>
             </Link>
           </>
@@ -84,16 +84,13 @@ export function JoinPage() {
         {state.status === 'error' ? (
           <>
             <h1 className="text-lg font-semibold text-white">
-              Could not accept the invite
+              {t('join.errorTitle')}
             </h1>
             <Alert>{state.message}</Alert>
-            <p className="text-xs text-slate-500">
-              Invite links are single-use and expire after 7 days. Ask an admin for a new
-              link.
-            </p>
+            <p className="text-xs text-slate-500">{t('join.errorHint')}</p>
             <Link to="/groups">
               <Button className="w-full" variant="secondary">
-                Back to groups
+                {t('join.backGroups')}
               </Button>
             </Link>
           </>

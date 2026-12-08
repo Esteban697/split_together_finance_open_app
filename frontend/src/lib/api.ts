@@ -1,3 +1,5 @@
+import { translateApiError } from '../i18n'
+import type { Translate } from '../i18n/translations'
 import type {
   Expense,
   ExpensePage,
@@ -236,8 +238,14 @@ export const api = {
     }),
 }
 
-export function errorMessage(error: unknown): string {
+export function errorMessage(error: unknown, t?: Translate): string {
   if (error instanceof ApiError) {
+    if (t) {
+      const translated = translateApiError(t, error.code)
+      if (translated) {
+        return translated
+      }
+    }
     const first = error.details[0]
     const reason = typeof first?.reason === 'string' ? first.reason : null
     return reason ? `${error.message} (${reason})` : error.message
@@ -245,5 +253,5 @@ export function errorMessage(error: unknown): string {
   if (error instanceof Error) {
     return error.message
   }
-  return 'Something went wrong.'
+  return t ? t('common.genericError') : 'Something went wrong.'
 }

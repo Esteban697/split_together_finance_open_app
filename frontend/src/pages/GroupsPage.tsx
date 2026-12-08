@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 
 import { useAuth } from '../auth/context'
+import { useI18n } from '../i18n'
 import { errorMessage } from '../lib/api'
 import { useGroupsWithBalances } from '../lib/useGroups'
 import { CreateGroupDialog, GroupsGrid } from '../components/groups'
@@ -15,6 +16,7 @@ import { PlusIcon } from '../components/icons'
 
 export function GroupsPage() {
   const { me } = useAuth()
+  const { t } = useI18n()
   const navigate = useNavigate()
   const [includeArchived, setIncludeArchived] = useState(false)
   const { data, loading, error, reload } = useGroupsWithBalances(includeArchived)
@@ -24,10 +26,12 @@ export function GroupsPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold tracking-tight text-white">Groups</h1>
+        <h1 className="text-2xl font-semibold tracking-tight text-white">
+          {t('groups.title')}
+        </h1>
         <Button onClick={() => setCreateOpen(true)}>
           <PlusIcon className="size-4" />
-          New group
+          {t('groups.newGroup')}
         </Button>
       </div>
 
@@ -38,19 +42,21 @@ export function GroupsPage() {
           checked={includeArchived}
           onChange={(event) => setIncludeArchived(event.target.checked)}
         />
-        Include archived groups
+        {t('groups.includeArchived')}
       </label>
 
       {error ? (
-        <Alert>{errorMessage(error)}</Alert>
+        <Alert>{errorMessage(error, t)}</Alert>
       ) : loading ? (
         <PageSpinner />
       ) : entries.length === 0 ? (
         <EmptyState
-          title="No groups yet"
-          action={<Button onClick={() => setCreateOpen(true)}>Create a group</Button>}
+          title={t('groups.emptyTitle')}
+          action={
+            <Button onClick={() => setCreateOpen(true)}>{t('groups.createGroup')}</Button>
+          }
         >
-          Groups hold expenses, balances and invitations.
+          {t('groups.emptyBody')}
         </EmptyState>
       ) : (
         <GroupsGrid entries={entries} userId={me?.id ?? null} />

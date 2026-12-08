@@ -1,4 +1,5 @@
 import { useAuth } from '../auth/context'
+import { useI18n } from '../i18n'
 import { api, errorMessage } from '../lib/api'
 import type { Expense, Group } from '../lib/types'
 import { useAsync } from '../lib/useAsync'
@@ -13,6 +14,7 @@ interface ActivityItem {
 
 export function ActivityPage() {
   const { token, me } = useAuth()
+  const { t } = useI18n()
 
   const result = useAsync<ActivityItem[]>(async () => {
     if (!token) {
@@ -42,20 +44,18 @@ export function ActivityPage() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-white">Activity</h1>
-        <p className="mt-1 text-sm text-slate-400">
-          Recent expenses across all your groups.
-        </p>
+        <h1 className="text-2xl font-semibold tracking-tight text-white">
+          {t('activity.title')}
+        </h1>
+        <p className="mt-1 text-sm text-slate-400">{t('activity.subtitle')}</p>
       </div>
 
       {result.error ? (
-        <Alert>{errorMessage(result.error)}</Alert>
+        <Alert>{errorMessage(result.error, t)}</Alert>
       ) : result.loading ? (
         <PageSpinner />
       ) : (result.data ?? []).length === 0 ? (
-        <EmptyState title="Nothing here yet">
-          Add an expense in one of your groups and it will show up here.
-        </EmptyState>
+        <EmptyState title={t('activity.emptyTitle')}>{t('activity.emptyBody')}</EmptyState>
       ) : (
         <div className="space-y-2">
           {(result.data ?? []).map((item) => (

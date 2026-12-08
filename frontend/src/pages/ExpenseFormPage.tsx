@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 
 import { useAuth } from '../auth/context'
+import { useI18n } from '../i18n'
+import type { TranslationKey } from '../i18n/translations'
 import { api, errorMessage } from '../lib/api'
 import { cn } from '../lib/cn'
 import {
@@ -41,12 +43,20 @@ interface ItemRow {
   participantIds: string[]
 }
 
-const METHODS: Array<{ id: SplitMethod; label: string }> = [
-  { id: 'equal', label: 'Equally' },
-  { id: 'exact', label: 'Exact amounts' },
-  { id: 'percentage', label: 'Percentages' },
-  { id: 'weighted', label: 'Weighted shares' },
-  { id: 'itemized', label: 'Itemized' },
+const METHODS: Array<{
+  id: SplitMethod
+  labelKey:
+    | 'expenses.split.equal'
+    | 'expenses.split.exact'
+    | 'expenses.split.percentage'
+    | 'expenses.split.weighted'
+    | 'expenses.split.itemized'
+}> = [
+  { id: 'equal', labelKey: 'expenses.split.equal' },
+  { id: 'exact', labelKey: 'expenses.split.exact' },
+  { id: 'percentage', labelKey: 'expenses.split.percentage' },
+  { id: 'weighted', labelKey: 'expenses.split.weighted' },
+  { id: 'itemized', labelKey: 'expenses.split.itemized' },
 ]
 
 function newItem(): ItemRow {
@@ -65,6 +75,7 @@ export function ExpenseFormPage() {
   }>()
   const editing = Boolean(expenseId)
   const { token, me } = useAuth()
+  const { locale, t } = useI18n()
   const navigate = useNavigate()
 
   const [group, setGroup] = useState<Group | null>(null)
@@ -84,7 +95,7 @@ export function ExpenseFormPage() {
   const [weights, setWeights] = useState<Record<string, string>>({})
   const [items, setItems] = useState<ItemRow[]>([newItem()])
   const [notes, setNotes] = useState('')
-  const [notice, setNotice] = useState<string | null>(null)
+  const [noticeKeys, setNoticeKeys] = useState<TranslationKey[]>([])
 
   const [preview, setPreview] = useState<ExpensePreview | null>(null)
   const [previewError, setPreviewError] = useState<string | null>(null)
@@ -93,6 +104,11 @@ export function ExpenseFormPage() {
   const [error, setError] = useState<string | null>(null)
 
   const idempotencyKey = useRef<string>(crypto.randomUUID())
+  const translateRef = useRef(t)
+
+  useEffect(() => {
+    translateRef.current = t
+  }, [t])
 
   useEffect(() => {
     let active = true
@@ -131,7 +147,7 @@ export function ExpenseFormPage() {
           return
         }
 
-        const notices: string[] = []
+        const notices: TranslationKey[] = []
         setDescription(expense.description)
         setAmount(minorToInput(expense.amount_minor, expense.currency))
         setCategory(expense.category)
@@ -148,9 +164,7 @@ export function ExpenseFormPage() {
             : defaultPayer,
         )
         if (expense.payer_allocations.length > 1) {
-          notices.push(
-            'This expense has multiple payers; saving will use a single payer.',
-          )
+          notices.push('expenses.form.multiplePayers')
         }
 
         const allocationIds = expense.allocations.map((allocation) => allocation.user_id)
@@ -158,7 +172,7 @@ export function ExpenseFormPage() {
           activeMembers.some((member) => member.user_id === userId),
         )
         if (activeAllocationIds.length !== allocationIds.length) {
-          notices.push('Some participants are no longer active and were removed from the split.')
+          notices.push('expenses.form.inactiveParticipants')
         }
         setParticipantIds(activeAllocationIds)
 
@@ -176,15 +190,13 @@ export function ExpenseFormPage() {
           setExact(exactInputs)
         } else {
           setMethod('equal')
-          notices.push(
-            'This expense used an advanced split. Review the split below; saving will recalculate the shares.',
-          )
+          notices.push('expenses.form.advancedSplit')
         }
 
-        setNotice(notices.length > 0 ? notices.join(' ') : null)
+        setNoticeKeys(notices)
       } catch (loadFailure) {
         if (active) {
-          setLoadError(errorMessage(loadFailure))
+          setLoadError(errorMessage(loadFailure, translateRef.current))
         }
       } finally {
         if (active) {
@@ -356,7 +368,7 @@ export function ExpenseFormPage() {
         (previewFailure: unknown) => {
           if (active) {
             setPreview(null)
-            setPreviewError(errorMessage(previewFailure))
+            setPreviewError(errorMessage(previewFailure, t))
           }
         },
       ).finally(() => {
@@ -370,7 +382,7 @@ export function ExpenseFormPage() {
       active = false
       window.clearTimeout(timer)
     }
-  }, [payload, token, groupId])
+  }, [payload, token, groupId, t])
 
   function toggleParticipant(userId: string) {
     setParticipantIds((previous) =>
@@ -407,7 +419,7 @@ export function ExpenseFormPage() {
       return
     }
     if (!payload) {
-      setError('Complete every field, including a split that reconciles.')
+      setError(t('expenses.form.completeFields'))
       return
     }
     setSaving(true)
@@ -420,7 +432,7 @@ export function ExpenseFormPage() {
       }
       navigate(`/groups/${groupId}?tab=expenses`)
     } catch (submitError) {
-      setError(errorMessage(submitError))
+      setError(errorMessage(submitError, t))
     } finally {
       setSaving(false)
     }
@@ -433,19 +445,20 @@ export function ExpenseFormPage() {
   if (loadError || !group) {
     return (
       <div className="space-y-4">
-        <Alert>{loadError ?? 'Group not found.'}</Alert>
+        <Alert>{loadError ?? t('expenses.form.groupNotFound')}</Alert>
         <Link to="/groups" className="text-sm text-mint-300">
-          Back to groups
+          {t('common.backToGroups')}
         </Link>
       </div>
     )
   }
 
   if (group.archived_at && !editing) {
-    return <Alert>This group is archived and read-only.</Alert>
+    return <Alert>{t('groups.archivedReadOnly')}</Alert>
   }
 
-  const nameFor = (userId: string) => memberNames.get(userId) ?? 'Member'
+  const nameFor = (userId: string) =>
+    memberNames.get(userId) ?? t('common.memberFallback')
 
   return (
     <div className="space-y-6">
@@ -458,18 +471,24 @@ export function ExpenseFormPage() {
           {group.name}
         </Link>
         <h1 className="mt-3 text-2xl font-semibold tracking-tight text-white">
-          {editing ? 'Edit expense' : 'New expense'}
+          {editing
+            ? t('expenses.form.editTitle')
+            : t('expenses.form.newTitle')}
         </h1>
         <p className="mt-1 text-sm text-slate-400">
           {group.name} · {group.currency}
         </p>
       </div>
 
-      {notice ? <Alert tone="info">{notice}</Alert> : null}
+      {noticeKeys.length > 0 ? (
+        <Alert tone="info">{noticeKeys.map((key) => t(key)).join(' ')}</Alert>
+      ) : null}
 
       <form className="space-y-4" onSubmit={handleSubmit}>
         <Card className="space-y-4">
-          <Field label={`Amount (${group.currency})`}>
+          <Field
+            label={t('expenses.form.amountLabel', { currency: group.currency })}
+          >
             <Input
               inputMode="decimal"
               value={amount}
@@ -480,30 +499,30 @@ export function ExpenseFormPage() {
             />
           </Field>
 
-          <Field label="Description">
+          <Field label={t('expenses.form.descriptionLabel')}>
             <Input
               value={description}
               onChange={(event) => setDescription(event.target.value)}
-              placeholder="Dinner at Casa Pepe"
+              placeholder={t('expenses.form.descriptionPlaceholder')}
               required
               maxLength={200}
             />
           </Field>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Category">
+            <Field label={t('expenses.form.categoryLabel')}>
               <Select
                 value={category}
                 onChange={(event) => setCategory(event.target.value)}
               >
                 {EXPENSE_CATEGORIES.map((value) => (
                   <option key={value} value={value}>
-                    {categoryLabel(value)}
+                    {categoryLabel(value, t)}
                   </option>
                 ))}
               </Select>
             </Field>
-            <Field label="Date">
+            <Field label={t('expenses.form.dateLabel')}>
               <Input
                 type="date"
                 value={date}
@@ -512,13 +531,13 @@ export function ExpenseFormPage() {
             </Field>
           </div>
 
-          <Field label="Paid by">
+          <Field label={t('expenses.form.paidByLabel')}>
             <Select
               value={payerId}
               onChange={(event) => setPayerId(event.target.value)}
               required
             >
-              <option value="">Select a member</option>
+              <option value="">{t('common.selectMember')}</option>
               {activeMembers.map((member) => (
                 <option key={member.user_id} value={member.user_id}>
                   {member.display_name}
@@ -530,20 +549,22 @@ export function ExpenseFormPage() {
 
         <Card className="space-y-4">
           <div>
-            <h2 className="text-lg font-semibold text-white">Split</h2>
+            <h2 className="text-lg font-semibold text-white">
+              {t('expenses.form.splitTitle')}
+            </h2>
             <p className="mt-1 text-xs text-slate-500">
-              The preview uses the same calculation service as saving.
+              {t('expenses.form.splitHint')}
             </p>
           </div>
 
-          <Field label="Method">
+          <Field label={t('expenses.form.methodLabel')}>
             <Select
               value={method}
               onChange={(event) => setMethod(event.target.value as SplitMethod)}
             >
               {METHODS.map((option) => (
                 <option key={option.id} value={option.id}>
-                  {option.label}
+                  {t(option.labelKey)}
                 </option>
               ))}
             </Select>
@@ -552,7 +573,7 @@ export function ExpenseFormPage() {
           {method !== 'itemized' ? (
             <div className="space-y-1.5">
               <span className="block text-xs font-semibold uppercase tracking-wide text-slate-400">
-                Participants
+                {t('expenses.form.participants')}
               </span>
               <div className="flex flex-wrap gap-2">
                 {activeMembers.map((member) => {
@@ -579,9 +600,12 @@ export function ExpenseFormPage() {
 
           {method === 'equal' ? (
             <p className="text-xs text-slate-500">
-              Split equally between {participantIds.length} participant
-              {participantIds.length === 1 ? '' : 's'}. Remainder cents go to the lowest
-              participant IDs.
+              {t(
+                participantIds.length === 1
+                  ? 'expenses.form.equal.one'
+                  : 'expenses.form.equal.other',
+                { count: participantIds.length },
+              )}
             </p>
           ) : null}
 
@@ -633,7 +657,9 @@ export function ExpenseFormPage() {
                   </div>
                 </div>
               ))}
-              <p className="text-xs text-slate-500">Percentages must total 100%.</p>
+              <p className="text-xs text-slate-500">
+                {t('expenses.form.percentHint')}
+              </p>
             </div>
           ) : null}
 
@@ -659,7 +685,7 @@ export function ExpenseFormPage() {
                 </div>
               ))}
               <p className="text-xs text-slate-500">
-                Weights are positive whole numbers, e.g. 2:1:1.
+                {t('expenses.form.weightHint')}
               </p>
             </div>
           ) : null}
@@ -673,7 +699,7 @@ export function ExpenseFormPage() {
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-semibold uppercase tracking-wide text-slate-400">
-                      Item {index + 1}
+                      {t('expenses.form.itemLabel', { number: index + 1 })}
                     </span>
                     {items.length > 1 ? (
                       <Button
@@ -684,7 +710,7 @@ export function ExpenseFormPage() {
                             previous.filter((row) => row.id !== item.id),
                           )
                         }
-                        aria-label="Remove item"
+                        aria-label={t('expenses.form.removeItem')}
                       >
                         <TrashIcon className="size-4" />
                       </Button>
@@ -696,7 +722,7 @@ export function ExpenseFormPage() {
                     onChange={(event) =>
                       updateItem(item.id, { description: event.target.value })
                     }
-                    placeholder="Paella"
+                    placeholder={t('expenses.form.itemDescriptionPlaceholder')}
                     maxLength={200}
                   />
                   <Input
@@ -705,7 +731,9 @@ export function ExpenseFormPage() {
                     onChange={(event) =>
                       updateItem(item.id, { amount: event.target.value })
                     }
-                    placeholder={`Amount (${group.currency})`}
+                    placeholder={t('expenses.form.itemAmountPlaceholder', {
+                      currency: group.currency,
+                    })}
                   />
 
                   <div className="flex flex-wrap gap-2">
@@ -736,20 +764,22 @@ export function ExpenseFormPage() {
                 onClick={() => setItems((previous) => [...previous, newItem()])}
               >
                 <PlusIcon className="size-4" />
-                Add item
+                {t('expenses.form.addItem')}
               </Button>
               <p className="text-xs text-slate-500">
-                Item amounts must total the expense amount. Each item is split equally
-                between its selected participants.
+                {t('expenses.form.itemizedHint')}
               </p>
             </div>
           ) : null}
 
-          <Field label="Notes" hint="Optional">
+          <Field
+            label={t('expenses.form.notesLabel')}
+            hint={t('common.optional')}
+          >
             <Input
               value={notes}
               onChange={(event) => setNotes(event.target.value)}
-              placeholder="Receipt, context, anything useful"
+              placeholder={t('expenses.form.notesPlaceholder')}
               maxLength={2000}
             />
           </Field>
@@ -757,7 +787,9 @@ export function ExpenseFormPage() {
 
         <Card className="space-y-3">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="text-lg font-semibold text-white">Preview</h2>
+            <h2 className="text-lg font-semibold text-white">
+              {t('expenses.form.preview')}
+            </h2>
             {previewing ? <Spinner className="text-mint-300" /> : null}
           </div>
 
@@ -767,11 +799,22 @@ export function ExpenseFormPage() {
             <div className="space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
                 <span>
-                  Shares total{' '}
-                  {formatMoney(preview.validation.total_shares_minor, preview.expense.currency)}
+                  {t('expenses.form.sharesTotal', {
+                    amount: formatMoney(
+                      preview.validation.total_shares_minor,
+                      preview.expense.currency,
+                      locale,
+                    ),
+                  })}
                 </span>
                 <span>
-                  Remaining {formatMoney(preview.validation.remaining_minor, preview.expense.currency)}
+                  {t('expenses.form.remaining', {
+                    amount: formatMoney(
+                      preview.validation.remaining_minor,
+                      preview.expense.currency,
+                      locale,
+                    ),
+                  })}
                 </span>
               </div>
               <div className="space-y-1">
@@ -782,7 +825,11 @@ export function ExpenseFormPage() {
                   >
                     <span className="text-slate-300">{nameFor(allocation.user_id)}</span>
                     <span className="font-medium text-white">
-                      {formatMoney(allocation.amount_minor, preview.expense.currency)}
+                      {formatMoney(
+                        allocation.amount_minor,
+                        preview.expense.currency,
+                        locale,
+                      )}
                     </span>
                   </div>
                 ))}
@@ -790,7 +837,7 @@ export function ExpenseFormPage() {
             </div>
           ) : (
             <p className="text-sm text-slate-500">
-              Complete the fields above to see how this expense splits.
+              {t('expenses.form.previewEmpty')}
             </p>
           )}
         </Card>
@@ -799,11 +846,11 @@ export function ExpenseFormPage() {
 
         <div className="flex flex-wrap justify-end gap-2">
           <Button variant="ghost" onClick={() => navigate(`/groups/${group.id}?tab=expenses`)}>
-            Cancel
+            {t('common.cancel')}
           </Button>
           <Button type="submit" disabled={saving || !payload}>
             {saving ? <Spinner /> : null}
-            {editing ? 'Save changes' : 'Create expense'}
+            {editing ? t('expenses.form.saveChanges') : t('expenses.form.create')}
           </Button>
         </div>
       </form>
