@@ -106,6 +106,10 @@ export function ExpenseFormPage() {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [suggestions, setSuggestions] = useState<ExpenseSuggestions | null>(null)
+  const [presetName, setPresetName] = useState('')
+  const [presetSaving, setPresetSaving] = useState(false)
+  const [presetError, setPresetError] = useState<string | null>(null)
+  const [presetNotice, setPresetNotice] = useState<string | null>(null)
 
   const idempotencyKey = useRef<string>(crypto.randomUUID())
   const translateRef = useRef(t)
@@ -263,23 +267,14 @@ export function ExpenseFormPage() {
     }
   }, [token, groupId, description, amountMinor, date, expenseId])
 
-  const payload = useMemo<ExpenseWrite | null>(() => {
-    if (!group || amountMinor === null || amountMinor <= 0) {
-      return null
-    }
-    const trimmedDescription = description.trim()
-    if (!trimmedDescription || !payerId) {
-      return null
-    }
-
-    let split: SplitInput | null = null
-
+  const splitConfig = useMemo<SplitInput | null>(() => {
     if (method === 'equal') {
       if (participantIds.length === 0) {
         return null
       }
-      split = { method: 'equal', participant_user_ids: participantIds }
-    } else if (method === 'exact') {
+      return { method: 'equal', participant_user_ids: participantIds }
+    }
+    if (method === 'exact') {
       if (participantIds.length === 0) {
         return null
       }
@@ -295,8 +290,9 @@ export function ExpenseFormPage() {
         }
         allocations.push({ user_id: userId, amount_minor: minor })
       }
-      split = { method: 'exact', allocations }
-    } else if (method === 'percentage') {
+      return { method: 'exact', allocations }
+    }
+    if (method === 'percentage') {
       if (participantIds.length === 0) {
         return null
       }
@@ -312,8 +308,9 @@ export function ExpenseFormPage() {
         }
         allocations.push({ user_id: userId, basis_points: Math.round(value * 100) })
       }
-      split = { method: 'percentage', allocations }
-    } else if (method === 'weighted') {
+      return { method: 'percentage', allocations }
+    }
+    if (method === 'weighted') {
       if (participantIds.length === 0) {
         return null
       }
@@ -329,34 +326,51 @@ export function ExpenseFormPage() {
         }
         allocations.push({ user_id: userId, weight: value })
       }
-      split = { method: 'weighted', allocations }
-    } else {
-      const builtItems: Array<{
-        description: string
-        amount_minor: number
-        participant_user_ids: string[]
-      }> = []
-      for (const item of items) {
-        const itemDescription = item.description.trim()
-        const itemAmount = parseMoneyToMinor(item.amount, currency)
-        if (
-          !itemDescription ||
-          itemAmount === null ||
-          itemAmount <= 0 ||
-          item.participantIds.length === 0
-        ) {
-          return null
-        }
-        builtItems.push({
-          description: itemDescription,
-          amount_minor: itemAmount,
-          participant_user_ids: item.participantIds,
-        })
-      }
-      if (builtItems.length === 0) {
+      return { method: 'weighted', allocations }
+    }
+    const builtItems: Array<{
+      description: string
+      amount_minor: number
+      participant_user_ids: string[]
+    }> = []
+    for (const item of items) {
+      const itemDescription = item.description.trim()
+      const itemAmount = parseMoneyToMinor(item.amount, currency)
+      if (
+        !itemDescription ||
+        itemAmount === null ||
+        itemAmount <= 0 ||
+        item.participantIds.length === 0
+      ) {
         return null
       }
-      split = { method: 'itemized', items: builtItems }
+      builtItems.push({
+        description: itemDescription,
+        amount_minor: itemAmount,
+        participant_user_ids: item.participantIds,
+      })
+    }
+    if (builtItems.length === 0) {
+      return null
+    }
+    return { method: 'itemized', items: builtItems }
+  }, [
+    method,
+    participantIds,
+    exact,
+    percentages,
+    weights,
+    items,
+    currency,
+  ])
+
+  const payload = useMemo<ExpenseWrite | null>(() => {
+    if (!group || !splitConfig || amountMinor === null || amountMinor <= 0) {
+      return null
+    }
+    const trimmedDescription = description.trim()
+    if (!trimmedDescription || !payerId) {
+      return null
     }
 
     return {
@@ -366,24 +380,18 @@ export function ExpenseFormPage() {
       category,
       expense_date: date || undefined,
       payer_allocations: [{ user_id: payerId, amount_minor: amountMinor }],
-      split,
+      split: splitConfig,
       notes: notes.trim() || undefined,
     }
   }, [
     group,
+    splitConfig,
     amountMinor,
     description,
     payerId,
-    method,
-    participantIds,
-    exact,
-    percentages,
-    weights,
-    items,
     category,
     date,
     notes,
-    currency,
   ])
 
   useEffect(() => {
@@ -500,6 +508,42 @@ export function ExpenseFormPage() {
           participantIds: item.participant_user_ids,
         })),
       )
+    }
+  }
+
+  async function saveSplitPreset() {
+    if (!token || !groupId || !splitConfig) {
+      return
+    }
+    const name = presetName.trim()
+    if (!name) {
+      return
+    }
+    setPresetSaving(true)
+    setPresetError(null)
+    setPresetNotice(null)
+    try {
+      const saved = await api.createPreset(token, groupId, {
+        name,
+        split: splitConfig,
+      })
+      setPresetName('')
+      setPresetNotice(t('presets.saved'))
+      setSuggestions((previous) =>
+        previous
+          ? {
+              ...previous,
+              presets: [
+                ...previous.presets.filter((preset) => preset.id !== saved.id),
+                { id: saved.id, name: saved.name, split: saved.split },
+              ],
+            }
+          : previous,
+      )
+    } catch (saveError) {
+      setPresetError(errorMessage(saveError, t))
+    } finally {
+      setPresetSaving(false)
     }
   }
 
@@ -949,6 +993,34 @@ export function ExpenseFormPage() {
               maxLength={2000}
             />
           </Field>
+
+          <div className="space-y-2 border-t border-white/10 pt-3">
+            <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+              {t('presets.saveTitle')}
+            </p>
+            <p className="text-xs text-slate-500">{t('presets.saveHint')}</p>
+            <div className="flex flex-wrap gap-2">
+              <Input
+                value={presetName}
+                onChange={(event) => setPresetName(event.target.value)}
+                placeholder={t('presets.namePlaceholder')}
+                maxLength={100}
+                className="min-w-[10rem] flex-1"
+              />
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  void saveSplitPreset()
+                }}
+                disabled={!presetName.trim() || !splitConfig || presetSaving}
+              >
+                {presetSaving ? <Spinner /> : null}
+                {t('presets.save')}
+              </Button>
+            </div>
+            {presetError ? <Alert>{presetError}</Alert> : null}
+            {presetNotice ? <Alert tone="success">{presetNotice}</Alert> : null}
+          </div>
         </Card>
 
         <Card className="space-y-3">

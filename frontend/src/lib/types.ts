@@ -242,6 +242,16 @@ export interface ExpenseWrite {
   notes?: string | null
 }
 
+export interface SplitPreset {
+  id: string
+  group_id: string
+  name: string
+  split: SplitInput
+  created_by: string
+  created_at: string
+  updated_at: string
+}
+
 export interface InvitationCreated {
   id: string
   group_id: string

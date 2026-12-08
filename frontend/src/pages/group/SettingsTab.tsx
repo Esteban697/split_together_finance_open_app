@@ -16,6 +16,7 @@ import {
   Textarea,
 } from '../../components/ui'
 import { CopyIcon } from '../../components/icons'
+import { SplitPresetsCard } from '../../components/SplitPresetsCard'
 
 export function SettingsTab({
   group,
@@ -124,24 +125,27 @@ export function SettingsTab({
 
   if (!isAdmin) {
     return (
-      <Card className="space-y-2">
-        <h2 className="text-lg font-semibold text-white">{t('settings.title')}</h2>
-        <p className="text-sm text-slate-400">{t('settings.adminOnly')}</p>
-        <dl className="grid gap-1 text-sm text-slate-300">
-          <div className="flex justify-between gap-4">
-            <dt className="text-slate-500">{t('settings.currency')}</dt>
-            <dd>{group.currency}</dd>
-          </div>
-          <div className="flex justify-between gap-4">
-            <dt className="text-slate-500">{t('settings.members')}</dt>
-            <dd>{group.member_count}</dd>
-          </div>
-          <div className="flex justify-between gap-4">
-            <dt className="text-slate-500">{t('settings.created')}</dt>
-            <dd>{new Date(group.created_at).toLocaleDateString(locale)}</dd>
-          </div>
-        </dl>
-      </Card>
+      <div className="space-y-4">
+        <Card className="space-y-2">
+          <h2 className="text-lg font-semibold text-white">{t('settings.title')}</h2>
+          <p className="text-sm text-slate-400">{t('settings.adminOnly')}</p>
+          <dl className="grid gap-1 text-sm text-slate-300">
+            <div className="flex justify-between gap-4">
+              <dt className="text-slate-500">{t('settings.currency')}</dt>
+              <dd>{group.currency}</dd>
+            </div>
+            <div className="flex justify-between gap-4">
+              <dt className="text-slate-500">{t('settings.members')}</dt>
+              <dd>{group.member_count}</dd>
+            </div>
+            <div className="flex justify-between gap-4">
+              <dt className="text-slate-500">{t('settings.created')}</dt>
+              <dd>{new Date(group.created_at).toLocaleDateString(locale)}</dd>
+            </div>
+          </dl>
+        </Card>
+        <SplitPresetsCard group={group} />
+      </div>
     )
   }
 
@@ -194,6 +198,8 @@ export function SettingsTab({
           ) : null}
         </form>
       </Card>
+
+      <SplitPresetsCard group={group} />
 
       {!group.archived_at ? (
         <Card className="space-y-3">

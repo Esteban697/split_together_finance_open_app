@@ -187,6 +187,19 @@ export const en = {
   'expenseSuggestions.duplicates': 'Possible duplicates',
   'expenseSuggestions.duplicate': '{description} · {amount} · {date}',
   'expenseSuggestions.presets': 'Suggested splits',
+
+  'presets.title': 'Split presets',
+  'presets.hint':
+    'Reusable splits for this group. Create one from an expense form, then apply it here or from suggestions.',
+  'presets.empty': 'No split presets yet.',
+  'presets.saveTitle': 'Save this split as a preset',
+  'presets.saveHint': 'Give this split a name so the group can reuse it.',
+  'presets.namePlaceholder': 'Preset name',
+  'presets.save': 'Save preset',
+  'presets.saved': 'Preset saved.',
+  'presets.delete': 'Delete',
+  'presets.deleteConfirm': 'Delete preset “{name}”?',
+  'presets.deleteAria': 'Delete preset {name}',
   'expenses.detail.edit': 'Edit',
   'expenses.detail.delete': 'Delete',
   'expenses.detail.deleteConfirm':
@@ -351,6 +364,10 @@ export const en = {
     'The currency cannot change after expenses exist.',
   'apiErrors.INTERNAL_ERROR': 'An unexpected error occurred. Please try again.',
   'apiErrors.HTTP_ERROR': 'The request failed.',
+  'apiErrors.PRESET_EXISTS': 'A preset with that name already exists.',
+  'apiErrors.PRESET_NOT_FOUND': 'Preset not found.',
+  'apiErrors.PRESET_FORBIDDEN':
+    'Only the creator or a group admin can delete this preset.',
 } as const
 
 export type TranslationKey = keyof typeof en
@@ -551,6 +568,19 @@ export const es: Record<TranslationKey, string> = {
   'expenseSuggestions.duplicates': 'Posibles duplicados',
   'expenseSuggestions.duplicate': '{description} · {amount} · {date}',
   'expenseSuggestions.presets': 'Divisiones sugeridas',
+
+  'presets.title': 'Divisiones predefinidas',
+  'presets.hint':
+    'Divisiones reutilizables para este grupo. Crea una desde un gasto y luego úsala aquí o desde las sugerencias.',
+  'presets.empty': 'Aún no hay divisiones predefinidas.',
+  'presets.saveTitle': 'Guardar esta división como predefinida',
+  'presets.saveHint': 'Ponle un nombre para que el grupo pueda reutilizarla.',
+  'presets.namePlaceholder': 'Nombre de la división',
+  'presets.save': 'Guardar división',
+  'presets.saved': 'División guardada.',
+  'presets.delete': 'Eliminar',
+  'presets.deleteConfirm': '¿Eliminar la división “{name}”?',
+  'presets.deleteAria': 'Eliminar la división {name}',
   'expenses.detail.edit': 'Editar',
   'expenses.detail.delete': 'Eliminar',
   'expenses.detail.deleteConfirm':
@@ -719,4 +749,8 @@ export const es: Record<TranslationKey, string> = {
   'apiErrors.INTERNAL_ERROR':
     'Ocurrió un error inesperado. Inténtalo de nuevo.',
   'apiErrors.HTTP_ERROR': 'La solicitud falló.',
+  'apiErrors.PRESET_EXISTS': 'Ya existe una división con ese nombre.',
+  'apiErrors.PRESET_NOT_FOUND': 'División predefinida no encontrada.',
+  'apiErrors.PRESET_FORBIDDEN':
+    'Solo quien la creó o un administrador del grupo puede eliminar esta división.',
 }

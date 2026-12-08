@@ -21,6 +21,8 @@ import type {
   SettlementCreate,
   SettlementPage,
   SettlementSuggestions,
+  SplitInput,
+  SplitPreset,
   TelegramLinkStart,
   TelegramLinkStatus,
 } from './types'
@@ -241,6 +243,26 @@ export const api = {
       token,
       method: 'POST',
       body,
+    }),
+
+  listPresets: (token: string, groupId: string) =>
+    request<SplitPreset[]>(`/groups/${groupId}/split-presets`, { token }),
+
+  createPreset: (
+    token: string,
+    groupId: string,
+    body: { name: string; split: SplitInput },
+  ) =>
+    request<SplitPreset>(`/groups/${groupId}/split-presets`, {
+      token,
+      method: 'POST',
+      body,
+    }),
+
+  deletePreset: (token: string, groupId: string, presetId: string) =>
+    request<SplitPreset>(`/groups/${groupId}/split-presets/${presetId}`, {
+      token,
+      method: 'DELETE',
     }),
 
   getTelegramLinkStatus: (token: string) =>
