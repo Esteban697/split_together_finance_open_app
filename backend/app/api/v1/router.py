@@ -4,6 +4,7 @@ from app.api.v1 import (
     agent,
     expenses,
     groups,
+    intelligence,
     invitations,
     me,
     presets,
@@ -24,6 +25,7 @@ def api_root() -> dict[str, str]:
 
 router.include_router(me.router)
 router.include_router(groups.router)
+router.include_router(intelligence.router)
 router.include_router(expenses.router)
 router.include_router(presets.router)
 router.include_router(settlements.router)

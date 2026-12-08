@@ -26,6 +26,34 @@ export interface TelegramLinkStatus {
   linked_at: string | null
 }
 
+export type GroupPulseState =
+  | 'archived'
+  | 'settled'
+  | 'active'
+  | 'open_balance'
+  | 'quiet'
+
+export interface GroupPulse {
+  state: GroupPulseState
+  last_activity: string | null
+  expense_count: number
+  total_spend_minor: number
+  settled: boolean
+}
+
+export interface GroupInsight {
+  kind: 'category_mix' | 'largest_expense' | 'top_contributor'
+  params: Record<string, string | number>
+}
+
+export interface GroupIntelligence {
+  group_id: string
+  currency: string
+  generated_at: string
+  pulse: GroupPulse
+  insights: GroupInsight[]
+}
+
 export interface Group {
   id: string
   name: string

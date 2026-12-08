@@ -8,6 +8,7 @@ import type {
   Group,
   GroupBalances,
   GroupCreate,
+  GroupIntelligence,
   GroupUpdate,
   InvitationAccepted,
   InvitationCreated,
@@ -132,6 +133,9 @@ export const api = {
 
   getGroup: (token: string, groupId: string) =>
     request<Group>(`/groups/${groupId}`, { token }),
+
+  getGroupIntelligence: (token: string, groupId: string) =>
+    request<GroupIntelligence>(`/groups/${groupId}/intelligence`, { token }),
 
   updateGroup: (token: string, groupId: string, body: GroupUpdate) =>
     request<Group>(`/groups/${groupId}`, { token, method: 'PATCH', body }),

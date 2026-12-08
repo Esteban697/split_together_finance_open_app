@@ -1,0 +1,250 @@
+from collections.abc import Callable
+from datetime import date, timedelta
+from typing import Any
+
+from fastapi.testclient import TestClient
+
+from tests.support import ApiUser
+
+
+def create_group(client: TestClient, owner: ApiUser) -> str:
+    response = client.post(
+        "/api/v1/groups",
+        json={"name": "Intelligence Trip", "currency": "EUR"},
+        headers=owner.headers,
+    )
+    assert response.status_code == 201, response.text
+    return response.json()["data"]["id"]
+
+
+def add_member(
+    client: TestClient,
+    admin: ApiUser,
+    member: ApiUser,
+    group_id: str,
+) -> None:
+    invitation = client.post(
+        f"/api/v1/groups/{group_id}/invitations",
+        json={},
+        headers=admin.headers,
+    )
+    assert invitation.status_code == 201, invitation.text
+    accepted = client.post(
+        f"/api/v1/invitations/{invitation.json()['data']['token']}/accept",
+        headers=member.headers,
+    )
+    assert accepted.status_code == 200, accepted.text
+
+
+def create_expense(
+    client: TestClient,
+    group_id: str,
+    user: ApiUser,
+    *,
+    amount_minor: int,
+    participants: list[ApiUser],
+    payer: ApiUser,
+    category: str,
+    description: str,
+    expense_date: date,
+) -> None:
+    response = client.post(
+        f"/api/v1/groups/{group_id}/expenses",
+        json={
+            "description": description,
+            "amount_minor": amount_minor,
+            "currency": "EUR",
+            "category": category,
+            "expense_date": expense_date.isoformat(),
+            "payer_allocations": [{"user_id": str(payer.id), "amount_minor": amount_minor}],
+            "split": {
+                "method": "equal",
+                "participant_user_ids": [str(member.id) for member in participants],
+            },
+        },
+        headers=user.headers,
+    )
+    assert response.status_code == 201, response.text
+
+
+def get_intelligence(client: TestClient, group_id: str, user: ApiUser) -> dict[str, Any]:
+    response = client.get(
+        f"/api/v1/groups/{group_id}/intelligence",
+        headers=user.headers,
+    )
+    assert response.status_code == 200, response.text
+    return response.json()["data"]
+
+
+def test_empty_group_is_settled_with_no_insights(
+    client: TestClient,
+    make_user: Callable[..., ApiUser],
+) -> None:
+    alice = make_user("Alex")
+    group_id = create_group(client, alice)
+
+    data = get_intelligence(client, group_id, alice)
+
+    assert data["group_id"] == group_id
+    assert data["currency"] == "EUR"
+    assert data["pulse"] == {
+        "state": "settled",
+        "last_activity": None,
+        "expense_count": 0,
+        "total_spend_minor": 0,
+        "settled": True,
+    }
+    assert data["insights"] == []
+
+
+def test_non_member_cannot_read_intelligence(
+    client: TestClient,
+    make_user: Callable[..., ApiUser],
+) -> None:
+    alice = make_user("Alex")
+    bob = make_user("Bob")
+    group_id = create_group(client, alice)
+
+    response = client.get(
+        f"/api/v1/groups/{group_id}/intelligence",
+        headers=bob.headers,
+    )
+
+    assert response.status_code == 404
+    assert response.json()["error"]["code"] == "GROUP_NOT_FOUND"
+
+
+def test_active_group_returns_deterministic_insights(
+    client: TestClient,
+    make_user: Callable[..., ApiUser],
+) -> None:
+    alice = make_user("Alex")
+    bob = make_user("Bob")
+    group_id = create_group(client, alice)
+    add_member(client, alice, bob, group_id)
+    today = date.today()
+
+    create_expense(
+        client,
+        group_id,
+        alice,
+        amount_minor=1000,
+        participants=[alice, bob],
+        payer=alice,
+        category="food_drink",
+        description="Dinner",
+        expense_date=today,
+    )
+    create_expense(
+        client,
+        group_id,
+        bob,
+        amount_minor=500,
+        participants=[alice, bob],
+        payer=bob,
+        category="groceries",
+        description="Groceries",
+        expense_date=today,
+    )
+
+    data = get_intelligence(client, group_id, alice)
+
+    assert data["pulse"]["state"] == "active"
+    assert data["pulse"]["expense_count"] == 2
+    assert data["pulse"]["total_spend_minor"] == 1500
+    assert data["pulse"]["settled"] is False
+    assert data["pulse"]["last_activity"] == today.isoformat()
+
+    insights = {item["kind"]: item["params"] for item in data["insights"]}
+    assert insights["category_mix"] == {"category": "food_drink", "percent": 67}
+    assert insights["largest_expense"] == {
+        "description": "Dinner",
+        "amount_minor": 1000,
+    }
+    assert insights["top_contributor"] == {
+        "display_name": "Alex",
+        "amount_minor": 1000,
+    }
+
+
+def test_archived_group_reports_archived_even_with_open_balance(
+    client: TestClient,
+    make_user: Callable[..., ApiUser],
+) -> None:
+    alice = make_user("Alex")
+    bob = make_user("Bob")
+    group_id = create_group(client, alice)
+    add_member(client, alice, bob, group_id)
+    create_expense(
+        client,
+        group_id,
+        alice,
+        amount_minor=1000,
+        participants=[alice, bob],
+        payer=alice,
+        category="food_drink",
+        description="Dinner",
+        expense_date=date.today(),
+    )
+    archive = client.post(
+        f"/api/v1/groups/{group_id}/archive",
+        headers=alice.headers,
+    )
+    assert archive.status_code == 200, archive.text
+
+    data = get_intelligence(client, group_id, alice)
+
+    assert data["pulse"]["state"] == "archived"
+    assert data["pulse"]["settled"] is False
+
+
+def test_old_activity_with_open_balance_is_quiet(
+    client: TestClient,
+    make_user: Callable[..., ApiUser],
+) -> None:
+    alice = make_user("Alex")
+    bob = make_user("Bob")
+    group_id = create_group(client, alice)
+    add_member(client, alice, bob, group_id)
+    create_expense(
+        client,
+        group_id,
+        alice,
+        amount_minor=1000,
+        participants=[alice, bob],
+        payer=alice,
+        category="food_drink",
+        description="Old dinner",
+        expense_date=date.today() - timedelta(days=60),
+    )
+
+    data = get_intelligence(client, group_id, alice)
+
+    assert data["pulse"]["state"] == "quiet"
+    assert data["pulse"]["settled"] is False
+
+
+def test_mid_window_activity_is_open_balance(
+    client: TestClient,
+    make_user: Callable[..., ApiUser],
+) -> None:
+    alice = make_user("Alex")
+    bob = make_user("Bob")
+    group_id = create_group(client, alice)
+    add_member(client, alice, bob, group_id)
+    create_expense(
+        client,
+        group_id,
+        alice,
+        amount_minor=1000,
+        participants=[alice, bob],
+        payer=alice,
+        category="food_drink",
+        description="Recent dinner",
+        expense_date=date.today() - timedelta(days=15),
+    )
+
+    data = get_intelligence(client, group_id, alice)
+
+    assert data["pulse"]["state"] == "open_balance"
+    assert data["pulse"]["settled"] is False

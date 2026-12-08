@@ -84,6 +84,17 @@ export const en = {
   'home.noGroupsBody': 'Create a trip, household or shared budget and invite the people in it.',
   'home.createFirstGroup': 'Create your first group',
 
+  'intelligence.title': 'Group intelligence',
+  'intelligence.pulse.archived': 'Archived',
+  'intelligence.pulse.settled': 'Settled up',
+  'intelligence.pulse.active': 'Active',
+  'intelligence.pulse.openBalance': 'Open balance',
+  'intelligence.pulse.quiet': 'Quiet',
+  'intelligence.empty': 'Add a few expenses to see insights.',
+  'intelligence.insight.categoryMix': '{category} is {percent}% of spending.',
+  'intelligence.insight.largestExpense': 'Largest expense: {description} ({amount}).',
+  'intelligence.insight.topContributor': '{name} paid the most ({amount}).',
+
   'groups.title': 'Groups',
   'groups.newGroup': 'New group',
   'groups.includeArchived': 'Include archived groups',
@@ -427,6 +438,17 @@ export const es: Record<TranslationKey, string> = {
   'home.noGroupsBody':
     'Crea un viaje, un hogar o un presupuesto compartido e invita a las personas.',
   'home.createFirstGroup': 'Crea tu primer grupo',
+
+  'intelligence.title': 'Inteligencia del grupo',
+  'intelligence.pulse.archived': 'Archivado',
+  'intelligence.pulse.settled': 'Todo saldado',
+  'intelligence.pulse.active': 'Activo',
+  'intelligence.pulse.openBalance': 'Saldo pendiente',
+  'intelligence.pulse.quiet': 'Sin actividad',
+  'intelligence.empty': 'Agrega algunos gastos para ver análisis.',
+  'intelligence.insight.categoryMix': '{category} representa {percent}% de los gastos.',
+  'intelligence.insight.largestExpense': 'Gasto más grande: {description} ({amount}).',
+  'intelligence.insight.topContributor': '{name} es quien más pagó ({amount}).',
 
   'groups.title': 'Grupos',
   'groups.newGroup': 'Nuevo grupo',

@@ -304,6 +304,22 @@
         "title": "Envelope[GroupBalances]",
         "type": "object"
       },
+      "Envelope_GroupIntelligenceRead_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/GroupIntelligenceRead"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "Envelope[GroupIntelligenceRead]",
+        "type": "object"
+      },
       "Envelope_GroupRead_": {
         "properties": {
           "data": {
@@ -1247,6 +1263,123 @@
           "name"
         ],
         "title": "GroupCreate",
+        "type": "object"
+      },
+      "GroupInsightRead": {
+        "properties": {
+          "kind": {
+            "enum": [
+              "category_mix",
+              "largest_expense",
+              "top_contributor"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Params",
+            "type": "object"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "title": "GroupInsightRead",
+        "type": "object"
+      },
+      "GroupIntelligenceRead": {
+        "properties": {
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "group_id": {
+            "format": "uuid",
+            "title": "Group Id",
+            "type": "string"
+          },
+          "insights": {
+            "items": {
+              "$ref": "#/components/schemas/GroupInsightRead"
+            },
+            "title": "Insights",
+            "type": "array"
+          },
+          "pulse": {
+            "$ref": "#/components/schemas/GroupPulseRead"
+          }
+        },
+        "required": [
+          "group_id",
+          "currency",
+          "generated_at",
+          "pulse",
+          "insights"
+        ],
+        "title": "GroupIntelligenceRead",
+        "type": "object"
+      },
+      "GroupPulseRead": {
+        "properties": {
+          "expense_count": {
+            "title": "Expense Count",
+            "type": "integer"
+          },
+          "last_activity": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Activity"
+          },
+          "settled": {
+            "title": "Settled",
+            "type": "boolean"
+          },
+          "state": {
+            "enum": [
+              "archived",
+              "settled",
+              "active",
+              "open_balance",
+              "quiet"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "total_spend_minor": {
+            "title": "Total Spend Minor",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "state",
+          "last_activity",
+          "expense_count",
+          "total_spend_minor",
+          "settled"
+        ],
+        "title": "GroupPulseRead",
         "type": "object"
       },
       "GroupRead": {
@@ -3419,6 +3552,54 @@
         "summary": "Preview Expense",
         "tags": [
           "expenses"
+        ]
+      }
+    },
+    "/api/v1/groups/{group_id}/intelligence": {
+      "get": {
+        "operationId": "get_group_intelligence_api_v1_groups__group_id__intelligence_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Group Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_GroupIntelligenceRead_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "UserJWT": []
+          }
+        ],
+        "summary": "Get Group Intelligence",
+        "tags": [
+          "intelligence"
         ]
       }
     },

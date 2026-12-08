@@ -9,6 +9,7 @@ import type { Group, GroupBalances, Member } from '../lib/types'
 import { myNet } from '../lib/useGroups'
 import { useAsync } from '../lib/useAsync'
 import { Alert, Badge, Button, PageSpinner } from '../components/ui'
+import { GroupIntelligenceCard } from '../components/GroupIntelligenceCard'
 import { ArrowLeftIcon, PlusIcon } from '../components/icons'
 import { ExpensesTab } from './group/ExpensesTab'
 import { BalancesTab } from './group/BalancesTab'
@@ -137,6 +138,8 @@ export function GroupPage() {
           ) : null}
         </div>
       </div>
+
+      <GroupIntelligenceCard groupId={group.id} />
 
       <div
         className="flex gap-1 overflow-x-auto rounded-xl border border-white/10 bg-white/5 p-1"

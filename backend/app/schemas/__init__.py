@@ -17,6 +17,11 @@ from app.schemas.expense import (
     ExpenseUpdate,
 )
 from app.schemas.group import GroupCreate, GroupRead, GroupUpdate, MemberRead
+from app.schemas.intelligence import (
+    GroupInsightRead,
+    GroupIntelligenceRead,
+    GroupPulseRead,
+)
 from app.schemas.invitation import (
     InvitationAccepted,
     InvitationCreate,
@@ -58,6 +63,9 @@ __all__ = [
     "ExpenseUpdate",
     "GroupBalances",
     "GroupCreate",
+    "GroupInsightRead",
+    "GroupIntelligenceRead",
+    "GroupPulseRead",
     "GroupRead",
     "GroupUpdate",
     "InvitationAccepted",
