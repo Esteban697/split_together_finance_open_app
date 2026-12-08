@@ -9,7 +9,7 @@ import { Card } from './ui'
 
 export function GroupRecapCard({ groupId }: { groupId: string }) {
   const { token } = useAuth()
-  const { locale, t } = useI18n()
+  const { language, locale, t } = useI18n()
   const [data, setData] = useState<GroupRecap | null>(null)
 
   useEffect(() => {
@@ -20,7 +20,8 @@ export function GroupRecapCard({ groupId }: { groupId: string }) {
         active = false
       }
     }
-    api.getGroupRecap(token, groupId).then(
+    setData(null)
+    api.getGroupRecap(token, groupId, language).then(
       (result) => {
         if (active) {
           setData(result)
@@ -35,7 +36,7 @@ export function GroupRecapCard({ groupId }: { groupId: string }) {
     return () => {
       active = false
     }
-  }, [token, groupId])
+  }, [token, groupId, language])
 
   if (!data) {
     return null
@@ -75,6 +76,14 @@ export function GroupRecapCard({ groupId }: { groupId: string }) {
       <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-400">
         {title}
       </h2>
+      {data.narrative ? (
+        <div className="rounded-xl border border-mint-400/15 bg-mint-400/[0.05] p-3">
+          <p className="text-xs font-semibold uppercase tracking-wide text-mint-300">
+            {t('recap.aiSummary')}
+          </p>
+          <p className="mt-1 text-sm text-slate-200">{data.narrative}</p>
+        </div>
+      ) : null}
       <ul className="list-disc space-y-1 pl-4 text-sm text-slate-300">
         <li>{activity}</li>
         {data.top_category ? (

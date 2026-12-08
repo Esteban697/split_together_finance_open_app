@@ -1,4 +1,5 @@
 from datetime import date, datetime
+from typing import Literal
 from uuid import UUID
 
 from pydantic import BaseModel
@@ -26,3 +27,5 @@ class GroupRecapRead(BaseModel):
     top_category: RecapCategory | None
     top_contributor: RecapContributor | None
     settled: bool
+    narrative: str | None
+    narrative_source: Literal["ai"] | None

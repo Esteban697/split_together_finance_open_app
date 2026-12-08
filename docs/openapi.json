@@ -1687,6 +1687,29 @@
             "title": "Group Id",
             "type": "string"
           },
+          "narrative": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Narrative"
+          },
+          "narrative_source": {
+            "anyOf": [
+              {
+                "const": "ai",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Narrative Source"
+          },
           "period_end": {
             "anyOf": [
               {
@@ -1751,7 +1774,9 @@
           "period_end",
           "top_category",
           "top_contributor",
-          "settled"
+          "settled",
+          "narrative",
+          "narrative_source"
         ],
         "title": "GroupRecapRead",
         "type": "object"
@@ -4221,6 +4246,20 @@
             "schema": {
               "format": "uuid",
               "title": "Group Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "language",
+            "required": false,
+            "schema": {
+              "default": "en",
+              "enum": [
+                "en",
+                "es"
+              ],
+              "title": "Language",
               "type": "string"
             }
           }

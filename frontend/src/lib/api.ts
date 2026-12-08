@@ -141,8 +141,8 @@ export const api = {
   getGroupIntelligence: (token: string, groupId: string) =>
     request<GroupIntelligence>(`/groups/${groupId}/intelligence`, { token }),
 
-  getGroupRecap: (token: string, groupId: string) =>
-    request<GroupRecap>(`/groups/${groupId}/recap`, { token }),
+  getGroupRecap: (token: string, groupId: string, language: 'en' | 'es') =>
+    request<GroupRecap>(`/groups/${groupId}/recap?language=${language}`, { token }),
 
   updateGroup: (token: string, groupId: string, body: GroupUpdate) =>
     request<Group>(`/groups/${groupId}`, { token, method: 'PATCH', body }),

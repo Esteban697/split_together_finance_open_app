@@ -76,6 +76,8 @@ export interface GroupRecap {
   top_category: RecapCategory | null
   top_contributor: RecapContributor | null
   settled: boolean
+  narrative: string | null
+  narrative_source: 'ai' | null
 }
 
 export interface DuplicateCandidate {

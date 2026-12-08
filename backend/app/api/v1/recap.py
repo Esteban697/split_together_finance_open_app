@@ -1,3 +1,4 @@
+from typing import Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Request
@@ -19,5 +20,14 @@ def get_group_recap(
     group_id: UUID,
     user: CurrentUser,
     session: DbSession,
+    language: Literal["en", "es"] = "en",
 ) -> Envelope[GroupRecapRead]:
-    return envelope(request, recap_service.get_group_recap(session, group_id, user))
+    return envelope(
+        request,
+        recap_service.get_group_recap(
+            session,
+            group_id,
+            user,
+            language=language,
+        ),
+    )

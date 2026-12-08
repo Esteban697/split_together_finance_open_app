@@ -97,6 +97,7 @@ export const en = {
 
   'recap.title': 'Group recap',
   'recap.finalTitle': 'Final group recap',
+  'recap.aiSummary': 'AI summary',
   'recap.empty': 'No expenses yet. Add one and this recap will update automatically.',
   'recap.activity':
     '{count} expenses from {start} to {end}, totaling {amount}.',
@@ -487,6 +488,7 @@ export const es: Record<TranslationKey, string> = {
 
   'recap.title': 'Resumen del grupo',
   'recap.finalTitle': 'Resumen final del grupo',
+  'recap.aiSummary': 'Resumen con IA',
   'recap.empty':
     'Aún no hay gastos. Agrega uno y este resumen se actualizará automáticamente.',
   'recap.activity':

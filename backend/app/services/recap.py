@@ -1,10 +1,12 @@
-"""Group recap: a deterministic, shareable summary of the group's facts."""
+"""Group recap: a deterministic summary plus optional qualitative AI wording."""
 
+from typing import Literal
 from uuid import UUID
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.core.config import get_settings
 from app.db.base import utcnow
 from app.models import Expense, User
 from app.schemas.recap import (
@@ -13,12 +15,59 @@ from app.schemas.recap import (
     RecapContributor,
 )
 from app.services.intelligence import get_group_intelligence
+from app.services.ollama import OllamaRecapSuggester
+
+CATEGORY_LABELS: dict[str, dict[str, str]] = {
+    "en": {
+        "food_drink": "Food & drink",
+        "groceries": "Groceries",
+        "housing": "Housing",
+        "transportation": "Transportation",
+        "travel": "Travel",
+        "shopping": "Shopping",
+        "entertainment": "Entertainment",
+        "health": "Health",
+        "utilities": "Utilities",
+        "other": "Other",
+    },
+    "es": {
+        "food_drink": "Comida y bebida",
+        "groceries": "Supermercado",
+        "housing": "Vivienda",
+        "transportation": "Transporte",
+        "travel": "Viajes",
+        "shopping": "Compras",
+        "entertainment": "Entretenimiento",
+        "health": "Salud",
+        "utilities": "Servicios",
+        "other": "Otros",
+    },
+}
+
+STATE_LABELS: dict[str, dict[str, str]] = {
+    "en": {
+        "archived": "Archived",
+        "settled": "Settled up",
+        "active": "Active",
+        "open_balance": "Open balance",
+        "quiet": "Quiet",
+    },
+    "es": {
+        "archived": "Archivado",
+        "settled": "Todo saldado",
+        "active": "Activo",
+        "open_balance": "Saldo pendiente",
+        "quiet": "Sin actividad",
+    },
+}
 
 
 def get_group_recap(
     session: Session,
     group_id: UUID,
     user: User,
+    *,
+    language: Literal["en", "es"] = "en",
 ) -> GroupRecapRead:
     intelligence = get_group_intelligence(session, group_id, user)
     group_id = intelligence.group_id
@@ -59,6 +108,25 @@ def get_group_recap(
                 amount_minor=amount_minor,
             )
 
+    narrative = None
+    if intelligence.pulse.expense_count > 0:
+        settings = get_settings()
+        if settings.intelligence_llm_enabled:
+            facts = {
+                "archived": intelligence.pulse.state == "archived",
+                "state": STATE_LABELS[language][intelligence.pulse.state],
+                "top_category": (
+                    CATEGORY_LABELS[language].get(top_category.category, top_category.category)
+                    if top_category is not None
+                    else None
+                ),
+                "top_contributor": (
+                    top_contributor.display_name if top_contributor is not None else None
+                ),
+                "settled": intelligence.pulse.settled,
+            }
+            narrative = OllamaRecapSuggester(settings).suggest(facts, language)
+
     return GroupRecapRead(
         group_id=group_id,
         currency=intelligence.currency,
@@ -71,4 +139,6 @@ def get_group_recap(
         top_category=top_category,
         top_contributor=top_contributor,
         settled=intelligence.pulse.settled,
+        narrative=narrative,
+        narrative_source="ai" if narrative is not None else None,
     )

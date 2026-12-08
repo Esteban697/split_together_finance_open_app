@@ -2,8 +2,11 @@ from collections.abc import Callable
 from datetime import date, timedelta
 from typing import Any
 
+import pytest
 from fastapi.testclient import TestClient
+from pydantic import SecretStr
 
+from app.core.config import Settings
 from tests.support import ApiUser
 
 
@@ -327,6 +330,60 @@ def test_recap_summarizes_group_facts(
     assert data["top_category"] == {"category": "food_drink", "percent": 67}
     assert data["top_contributor"] == {"display_name": "Alex", "amount_minor": 1000}
     assert data["settled"] is False
+    assert data["narrative"] is None
+    assert data["narrative_source"] is None
+
+
+def test_recap_can_add_a_qualitative_ai_narrative(
+    client: TestClient,
+    make_user: Callable[..., ApiUser],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    alice = make_user("Alex")
+    bob = make_user("Bob")
+    group_id = create_group(client, alice)
+    add_member(client, alice, bob, group_id)
+    create_expense(
+        client,
+        group_id,
+        alice,
+        amount_minor=1000,
+        participants=[alice, bob],
+        payer=alice,
+        category="food_drink",
+        description="Dinner",
+        expense_date=date.today(),
+    )
+    settings = Settings(
+        app_env="test",
+        auth_mode="dev",
+        auth_jwt_secret=SecretStr("test-secret"),
+        intelligence_llm_enabled=True,
+        ollama_model="test-model",
+        ollama_api_key=SecretStr("test-key"),
+        _env_file=None,
+    )
+    monkeypatch.setattr("app.services.recap.get_settings", lambda: settings)
+    monkeypatch.setattr(
+        "app.services.recap.OllamaRecapSuggester.suggest",
+        lambda self, facts, language: (
+            "Food and drink shaped this group's spending, and the group still has an open balance."
+            if language == "en"
+            else (
+                "La comida y la bebida marcaron los gastos del grupo, y aún hay un saldo pendiente."
+            )
+        ),
+    )
+
+    response = client.get(
+        f"/api/v1/groups/{group_id}/recap?language=es",
+        headers=alice.headers,
+    )
+
+    assert response.status_code == 200, response.text
+    data = response.json()["data"]
+    assert data["narrative_source"] == "ai"
+    assert "comida" in data["narrative"].lower()
 
 
 def test_empty_group_recap_is_explicit(
@@ -345,6 +402,8 @@ def test_empty_group_recap_is_explicit(
     assert data["top_category"] is None
     assert data["top_contributor"] is None
     assert data["settled"] is True
+    assert data["narrative"] is None
+    assert data["narrative_source"] is None
 
 
 def test_non_member_cannot_read_recap(
