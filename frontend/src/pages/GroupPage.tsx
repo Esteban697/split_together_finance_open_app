@@ -3,7 +3,10 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../auth/context'
 import { useI18n } from '../i18n'
 import { api, errorMessage } from '../lib/api'
-import type { Group, Member } from '../lib/types'
+import { cn } from '../lib/cn'
+import { formatMoney } from '../lib/format'
+import type { Group, GroupBalances, Member } from '../lib/types'
+import { myNet } from '../lib/useGroups'
 import { useAsync } from '../lib/useAsync'
 import { Alert, Badge, Button, PageSpinner } from '../components/ui'
 import { ArrowLeftIcon, PlusIcon } from '../components/icons'
@@ -24,12 +27,13 @@ const TABS: Array<{ id: Tab; labelKey: 'groups.tab.expenses' | 'groups.tab.balan
 interface GroupData {
   group: Group
   members: Member[]
+  balance: GroupBalances | null
 }
 
 export function GroupPage() {
   const { groupId } = useParams<{ groupId: string }>()
-  const { token } = useAuth()
-  const { t } = useI18n()
+  const { me, token } = useAuth()
+  const { locale, t } = useI18n()
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
 
@@ -37,11 +41,13 @@ export function GroupPage() {
     if (!token || !groupId) {
       throw new Error(t('expenses.form.groupNotFound'))
     }
-    const [group, members] = await Promise.all([
+    const balancePromise = api.getBalances(token, groupId).catch(() => null)
+    const [group, members, balance] = await Promise.all([
       api.getGroup(token, groupId),
       api.listMembers(token, groupId),
+      balancePromise,
     ])
-    return { group, members }
+    return { group, members, balance }
   }, [token, groupId, t])
 
   const requestedTab = searchParams.get('tab') as Tab | null
@@ -62,7 +68,20 @@ export function GroupPage() {
     return null
   }
 
-  const { group, members } = result.data
+  const { group, members, balance } = result.data
+  const net = myNet(balance, me?.id)
+  const balanceLabel =
+    net === null
+      ? null
+      : net === 0
+        ? t('groups.netSettled')
+        : net > 0
+          ? t('groups.netOwed', {
+              amount: formatMoney(net, group.currency, locale),
+            })
+          : t('groups.netOwe', {
+              amount: formatMoney(-net, group.currency, locale),
+            })
 
   return (
     <div className="space-y-6">
@@ -81,6 +100,24 @@ export function GroupPage() {
               <h1 className="text-2xl font-semibold tracking-tight text-white">
                 {group.name}
               </h1>
+              {balanceLabel ? (
+                <button
+                  type="button"
+                  onClick={() => setSearchParams({ tab: 'balances' })}
+                  title={t('groups.viewBalances')}
+                  aria-label={`${balanceLabel}. ${t('groups.viewBalances')}`}
+                  className={cn(
+                    'inline-flex items-center rounded-full px-3 py-1 text-sm font-medium transition',
+                    net !== null && net > 0
+                      ? 'bg-mint-400/15 text-mint-200 hover:bg-mint-400/25'
+                      : net !== null && net < 0
+                        ? 'bg-rose-400/15 text-rose-200 hover:bg-rose-400/25'
+                        : 'bg-white/10 text-slate-300 hover:bg-white/15',
+                  )}
+                >
+                  {balanceLabel}
+                </button>
+              ) : null}
               {group.archived_at ? <Badge>{t('common.archived')}</Badge> : null}
               <Badge tone="slate">{group.currency}</Badge>
             </div>
