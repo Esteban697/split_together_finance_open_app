@@ -153,6 +153,49 @@ def test_unlinked_telegram_is_rejected(
     assert response.json()["error"]["code"] == "TELEGRAM_NOT_LINKED"
 
 
+def test_removed_member_draft_hides_live_duplicates(
+    client: TestClient,
+    make_user: Callable[..., ApiUser],
+) -> None:
+    alice = make_user("Alex")
+    bob = make_user("Bob")
+    group_id = create_group(client, alice)
+    add_member(client, alice, bob, group_id)
+    link_telegram(client, bob.headers, BOB_TELEGRAM)
+    create_expense(
+        client,
+        group_id,
+        alice,
+        expense_payload(
+            owner=alice,
+            participants=[alice],
+            amount_minor=10_000,
+            expense_date="2026-11-28",
+        ),
+    )
+
+    draft = create_draft(
+        client,
+        draft_body(group_id, owner=bob, participants=[bob]),
+        BOB_TELEGRAM,
+    )
+    assert draft["duplicate_candidates"]
+
+    removed = client.delete(
+        f"/api/v1/groups/{group_id}/members/{bob.id}",
+        headers=alice.headers,
+    )
+    assert removed.status_code == 200, removed.text
+
+    fetched = client.get(
+        f"/api/v1/agent/expense-drafts/{draft['id']}",
+        headers=context_headers(BOB_TELEGRAM),
+    )
+
+    assert fetched.status_code == 200, fetched.text
+    assert fetched.json()["data"]["duplicate_candidates"] == []
+
+
 def test_draft_confirm_creates_exactly_one_expense(
     client: TestClient,
     session_factory: Any,

@@ -715,6 +715,7 @@
               "format": "uuid",
               "type": "string"
             },
+            "maxItems": 200,
             "minItems": 1,
             "title": "Participant User Ids",
             "type": "array"
@@ -754,6 +755,7 @@
             "items": {
               "$ref": "#/components/schemas/ExactAllocationIn"
             },
+            "maxItems": 200,
             "minItems": 1,
             "title": "Allocations",
             "type": "array"
@@ -830,6 +832,7 @@
             "items": {
               "$ref": "#/components/schemas/PayerAllocationIn"
             },
+            "maxItems": 200,
             "minItems": 1,
             "title": "Payer Allocations",
             "type": "array"
@@ -1420,6 +1423,7 @@
                 "items": {
                   "$ref": "#/components/schemas/PayerAllocationIn"
                 },
+                "maxItems": 200,
                 "type": "array"
               },
               {
@@ -2342,6 +2346,7 @@
               "format": "uuid",
               "type": "string"
             },
+            "maxItems": 200,
             "minItems": 1,
             "title": "Participant User Ids",
             "type": "array"
@@ -2361,6 +2366,7 @@
             "items": {
               "$ref": "#/components/schemas/ItemIn"
             },
+            "maxItems": 100,
             "minItems": 1,
             "title": "Items",
             "type": "array"
@@ -2576,6 +2582,7 @@
             "items": {
               "$ref": "#/components/schemas/PercentageAllocationIn"
             },
+            "maxItems": 200,
             "minItems": 1,
             "title": "Allocations",
             "type": "array"
@@ -3212,6 +3219,7 @@
             "items": {
               "$ref": "#/components/schemas/WeightedAllocationIn"
             },
+            "maxItems": 200,
             "minItems": 1,
             "title": "Allocations",
             "type": "array"

@@ -71,6 +71,11 @@ class Settings(BaseSettings):
         if self.app_env == "production" and self.auth_mode != "firebase":
             raise ValueError("Production requires AUTH_MODE=firebase.")
 
+        if any(origin.strip() == "*" for origin in self.cors_origins):
+            raise ValueError(
+                "CORS_ORIGINS must list explicit origins; the wildcard is not allowed."
+            )
+
         if self.invitation_expiry_days > self.invitation_max_expiry_days:
             raise ValueError("INVITATION_EXPIRY_DAYS cannot exceed INVITATION_MAX_EXPIRY_DAYS.")
 

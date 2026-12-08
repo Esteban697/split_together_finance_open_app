@@ -157,9 +157,6 @@ def get_group_recap(
                 if top_category is not None
                 else None
             ),
-            "top_contributor": (
-                top_contributor.display_name if top_contributor is not None else None
-            ),
             "settled": intelligence.pulse.settled,
         }
         if intelligence.pulse.state == "archived":

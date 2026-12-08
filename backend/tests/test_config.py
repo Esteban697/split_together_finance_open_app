@@ -59,6 +59,17 @@ def test_valid_firebase_production_settings() -> None:
     assert settings.firebase_project_id == "demo-project"
 
 
+def test_cors_wildcard_is_rejected() -> None:
+    with pytest.raises(ValidationError, match="wildcard"):
+        Settings(
+            app_env="test",
+            auth_mode="dev",
+            auth_jwt_secret=SecretStr("a-secret"),
+            cors_origins=["*"],
+            _env_file=None,
+        )
+
+
 def test_invitation_expiry_cannot_exceed_maximum() -> None:
     with pytest.raises(ValidationError, match="INVITATION_EXPIRY_DAYS"):
         Settings(

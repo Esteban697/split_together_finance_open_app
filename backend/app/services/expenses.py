@@ -7,6 +7,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.errors import (
+    ConflictError,
     ForbiddenError,
     NotFoundError,
     ValidationAppError,
@@ -51,6 +52,7 @@ from app.schemas.expense import (
 )
 from app.services.groups import (
     ensure_not_archived,
+    lock_group,
     require_active_members,
     require_membership,
 )
@@ -266,6 +268,15 @@ def _find_idempotent(
     )
 
 
+def _replay_idempotent(existing: Expense) -> tuple[ExpenseRead, bool]:
+    if existing.deleted_at is not None:
+        raise ConflictError(
+            "This idempotency key belongs to a deleted expense.",
+            code="IDEMPOTENCY_KEY_DELETED",
+        )
+    return _to_expense_read(existing), False
+
+
 def create_expense(
     session: Session,
     group_id: UUID,
@@ -273,14 +284,20 @@ def create_expense(
     data: ExpenseCreate,
     *,
     idempotency_key: str | None = None,
+    commit: bool = True,
 ) -> tuple[ExpenseRead, bool]:
     group, _ = require_membership(session, group_id, user)
     ensure_not_archived(group)
+    lock_group(session, group.id)
+    # The archive flag and actor membership may have changed while waiting.
+    session.refresh(group)
+    ensure_not_archived(group)
+    require_membership(session, group.id, user)
 
     if idempotency_key is not None:
         existing = _find_idempotent(session, group.id, user.id, idempotency_key)
         if existing is not None:
-            return _to_expense_read(existing), False
+            return _replay_idempotent(existing)
 
     currency = _resolve_currency(group, data.currency)
     payers = _prepare_payers(session, group.id, data.amount_minor, data.payer_allocations)
@@ -309,13 +326,16 @@ def create_expense(
     session.add(expense)
 
     try:
-        session.commit()
+        if commit:
+            session.commit()
+        else:
+            session.flush()
     except IntegrityError:
         session.rollback()
         if idempotency_key is not None:
             existing = _find_idempotent(session, group.id, user.id, idempotency_key)
             if existing is not None:
-                return _to_expense_read(existing), False
+                return _replay_idempotent(existing)
         raise
 
     session.refresh(expense)
@@ -330,7 +350,12 @@ def _load_visible_expense(
     expense = session.get(Expense, expense_id)
     if expense is None or expense.deleted_at is not None:
         raise NotFoundError("Expense not found.", code="EXPENSE_NOT_FOUND")
-    group, membership = require_membership(session, expense.group_id, user)
+    try:
+        group, membership = require_membership(session, expense.group_id, user)
+    except NotFoundError:
+        # Match the nonexistent/deleted response so a UUID cannot be used to
+        # confirm that an expense exists in a group the caller cannot access.
+        raise NotFoundError("Expense not found.", code="EXPENSE_NOT_FOUND") from None
     return expense, group, membership
 
 
@@ -356,6 +381,13 @@ def update_expense(
     expense, group, membership = _load_visible_expense(session, expense_id, user)
     _ensure_can_change(expense, user, membership)
     ensure_not_archived(group)
+    lock_group(session, group.id)
+    session.refresh(group)
+    ensure_not_archived(group)
+    require_membership(session, group.id, user)
+    session.refresh(expense)
+    if expense.deleted_at is not None:
+        raise NotFoundError("Expense not found.", code="EXPENSE_NOT_FOUND")
 
     changes = data.model_dump(exclude_unset=True)
     amount_changed = data.amount_minor is not None and data.amount_minor != expense.amount_minor
@@ -417,6 +449,13 @@ def delete_expense(session: Session, expense_id: UUID, user: User) -> ExpenseRea
     expense, group, membership = _load_visible_expense(session, expense_id, user)
     _ensure_can_change(expense, user, membership)
     ensure_not_archived(group)
+    lock_group(session, group.id)
+    session.refresh(group)
+    ensure_not_archived(group)
+    require_membership(session, group.id, user)
+    session.refresh(expense)
+    if expense.deleted_at is not None:
+        raise NotFoundError("Expense not found.", code="EXPENSE_NOT_FOUND")
 
     expense.deleted_at = utcnow()
     expense.deleted_by = user.id

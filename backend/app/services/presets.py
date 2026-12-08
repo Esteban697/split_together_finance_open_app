@@ -31,6 +31,7 @@ from app.schemas.expense import (
 from app.schemas.preset import SplitPresetCreate, SplitPresetRead
 from app.services.groups import (
     ensure_not_archived,
+    lock_group,
     require_active_members,
     require_membership,
 )
@@ -131,6 +132,10 @@ def create_preset(
 ) -> SplitPresetRead:
     group, _ = require_membership(session, group_id, user)
     ensure_not_archived(group)
+    lock_group(session, group.id)
+    session.refresh(group)
+    ensure_not_archived(group)
+    require_membership(session, group.id, user)
 
     _validate_config(data.split)
     require_active_members(
@@ -198,8 +203,12 @@ def delete_preset(
     preset_id: UUID,
     user: User,
 ) -> SplitPresetRead:
-    group, membership = require_membership(session, group_id, user)
+    group, _ = require_membership(session, group_id, user)
     ensure_not_archived(group)
+    lock_group(session, group.id)
+    session.refresh(group)
+    ensure_not_archived(group)
+    group, membership = require_membership(session, group.id, user)
 
     preset = session.get(SplitPreset, preset_id)
     if preset is None or preset.group_id != group.id:

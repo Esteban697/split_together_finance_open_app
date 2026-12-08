@@ -16,6 +16,7 @@ from app.schemas.settlement import (
 from app.services.balances import net_balances
 from app.services.groups import (
     ensure_not_archived,
+    lock_group,
     require_group_members,
     require_membership,
 )
@@ -63,6 +64,10 @@ def record_settlement(
 ) -> SettlementRead:
     group, _ = require_membership(session, group_id, actor)
     ensure_not_archived(group)
+    lock_group(session, group.id)
+    session.refresh(group)
+    ensure_not_archived(group)
+    require_membership(session, group.id, actor)
 
     if data.from_user_id == data.to_user_id:
         raise ValidationAppError(

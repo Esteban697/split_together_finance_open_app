@@ -218,9 +218,11 @@ def test_non_member_cannot_touch_expenses(
     listing = client.get(f"/api/v1/groups/{group_id}/expenses", headers=carol.headers)
     detail = client.get(f"/api/v1/expenses/{expense_id}", headers=carol.headers)
 
-    for response in (preview, create, listing, detail):
+    for response in (preview, create, listing):
         assert response.status_code == 404
         assert response.json()["error"]["code"] == "GROUP_NOT_FOUND"
+    assert detail.status_code == 404
+    assert detail.json()["error"]["code"] == "EXPENSE_NOT_FOUND"
 
 
 def test_expense_currency_must_match_group(
@@ -309,6 +311,34 @@ def test_idempotent_creation_returns_same_expense(
     with session_factory() as session:
         count = session.scalar(select(func.count()).select_from(Expense))
         assert count == 1
+
+
+def test_replaying_idempotency_key_after_delete_is_rejected(
+    client: TestClient,
+    make_user: Callable[..., ApiUser],
+) -> None:
+    alice = make_user("Alex")
+    group_id = create_group(client, alice)
+    payload = expense_payload(owner=alice, participants=[alice])
+    key = str(uuid4())
+
+    status, first = create_expense(client, group_id, alice, payload, idempotency_key=key)
+    assert status == 201
+    expense_id = first["data"]["id"]
+
+    deleted = client.delete(f"/api/v1/expenses/{expense_id}", headers=alice.headers)
+    assert deleted.status_code == 200, deleted.text
+
+    replay_status, replay = create_expense(
+        client,
+        group_id,
+        alice,
+        payload,
+        idempotency_key=key,
+    )
+
+    assert replay_status == 409
+    assert replay["error"]["code"] == "IDEMPOTENCY_KEY_DELETED"
 
 
 def test_invalid_idempotency_key_is_rejected(

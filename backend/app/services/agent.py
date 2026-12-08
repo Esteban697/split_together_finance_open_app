@@ -2,7 +2,7 @@ from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
 from pydantic import TypeAdapter
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
@@ -28,7 +28,7 @@ from app.schemas.agent import (
 from app.schemas.expense import ExpenseCreate, ExpensePreview, ExpenseRead, SplitIn
 from app.services.expense_intelligence import find_duplicates
 from app.services.expenses import create_expense, get_expense, preview_expense
-from app.services.groups import ensure_not_archived, require_membership
+from app.services.groups import ensure_not_archived, lock_group, require_membership
 
 _PREVIEW_ADAPTER: TypeAdapter[ExpensePreview] = TypeAdapter(ExpensePreview)
 _SPLIT_ADAPTER: TypeAdapter[SplitIn] = TypeAdapter(SplitIn)
@@ -103,10 +103,20 @@ def get_agent_context(session: Session, user: User) -> AgentContext:
 
 
 def _expire_if_needed(session: Session, draft: ExpenseDraft) -> None:
-    if draft.status == "pending" and _as_utc(draft.expires_at) <= utcnow():
-        draft.status = "expired"
-        session.commit()
-        session.refresh(draft)
+    if draft.status != "pending" or _as_utc(draft.expires_at) > utcnow():
+        return
+    # Conditional update: a concurrent confirm may commit first while this
+    # request waits for the row lock. Only an actually pending draft expires.
+    session.execute(
+        update(ExpenseDraft)
+        .where(
+            ExpenseDraft.id == draft.id,
+            ExpenseDraft.status == "pending",
+        )
+        .values(status="expired")
+    )
+    session.commit()
+    session.refresh(draft)
 
 
 def _duplicates(session: Session, draft: ExpenseDraft) -> list[DuplicateCandidate]:
@@ -119,7 +129,25 @@ def _duplicates(session: Session, draft: ExpenseDraft) -> list[DuplicateCandidat
     )
 
 
-def _to_read(session: Session, draft: ExpenseDraft) -> ExpenseDraftRead:
+def _is_active_member(session: Session, group_id: UUID, user_id: UUID) -> bool:
+    return (
+        session.scalar(
+            select(GroupMember.group_id).where(
+                GroupMember.group_id == group_id,
+                GroupMember.user_id == user_id,
+                GroupMember.status == "active",
+            )
+        )
+        is not None
+    )
+
+
+def _to_read(
+    session: Session,
+    draft: ExpenseDraft,
+    *,
+    include_duplicates: bool = True,
+) -> ExpenseDraftRead:
     return ExpenseDraftRead(
         id=draft.id,
         group_id=draft.group_id,
@@ -128,7 +156,7 @@ def _to_read(session: Session, draft: ExpenseDraft) -> ExpenseDraftRead:
         created_at=draft.created_at,
         confirmed_expense_id=draft.confirmed_expense_id,
         preview=_PREVIEW_ADAPTER.validate_python(draft.preview),
-        duplicate_candidates=_duplicates(session, draft),
+        duplicate_candidates=_duplicates(session, draft) if include_duplicates else [],
         source=draft.source,
     )
 
@@ -140,6 +168,10 @@ def create_draft(
 ) -> ExpenseDraftRead:
     group, _ = require_membership(session, data.group_id, user)
     ensure_not_archived(group)
+    lock_group(session, group.id)
+    session.refresh(group)
+    ensure_not_archived(group)
+    require_membership(session, group.id, user)
 
     preview = preview_expense(session, group.id, user, data.expense)
     draft = ExpenseDraft(
@@ -153,9 +185,13 @@ def create_draft(
         expires_at=utcnow() + timedelta(minutes=get_settings().agent_draft_expiry_minutes),
     )
     session.add(draft)
-    session.commit()
+    session.flush()
     session.refresh(draft)
-    return _to_read(session, draft)
+    # Compute the response while the group lock is still held so a concurrent
+    # removal cannot turn this into a live-hint response for a removed member.
+    result = _to_read(session, draft)
+    session.commit()
+    return result
 
 
 def get_draft(session: Session, user: User, draft_id: UUID) -> ExpenseDraftRead:
@@ -163,7 +199,11 @@ def get_draft(session: Session, user: User, draft_id: UUID) -> ExpenseDraftRead:
     if draft is None or draft.user_id != user.id:
         raise NotFoundError("Draft not found.", code="DRAFT_NOT_FOUND")
     _expire_if_needed(session, draft)
-    return _to_read(session, draft)
+    return _to_read(
+        session,
+        draft,
+        include_duplicates=_is_active_member(session, draft.group_id, user.id),
+    )
 
 
 def confirm_draft(session: Session, user: User, draft_id: UUID) -> ExpenseRead:
@@ -191,12 +231,15 @@ def confirm_draft(session: Session, user: User, draft_id: UUID) -> ExpenseRead:
         raise ConflictError("Draft has expired.", code="DRAFT_EXPIRED")
 
     payload = ExpenseCreate.model_validate(draft.payload)
+    # Keep the draft row lock and the expense insert in one transaction so a
+    # concurrent cancel cannot succeed between the insert and the status change.
     expense, _created = create_expense(
         session,
         draft.group_id,
         user,
         payload,
         idempotency_key=f"draft:{draft.id}",
+        commit=False,
     )
 
     draft.status = "confirmed"
@@ -218,7 +261,11 @@ def cancel_draft(session: Session, user: User, draft_id: UUID) -> ExpenseDraftRe
             code="DRAFT_ALREADY_CONFIRMED",
         )
     if draft.status == "cancelled":
-        return _to_read(session, draft)
+        return _to_read(
+            session,
+            draft,
+            include_duplicates=_is_active_member(session, draft.group_id, user.id),
+        )
     if draft.status == "expired":
         raise ConflictError("Draft has expired.", code="DRAFT_EXPIRED")
 
@@ -230,4 +277,8 @@ def cancel_draft(session: Session, user: User, draft_id: UUID) -> ExpenseDraftRe
     draft.status = "cancelled"
     session.commit()
     session.refresh(draft)
-    return _to_read(session, draft)
+    return _to_read(
+        session,
+        draft,
+        include_duplicates=_is_active_member(session, draft.group_id, user.id),
+    )

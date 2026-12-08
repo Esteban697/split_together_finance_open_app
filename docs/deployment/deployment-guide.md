@@ -228,16 +228,21 @@ Set repository variables (Settings → Secrets and variables → Actions → Var
 The **Deploy production** workflow (`.github/workflows/deploy.yml`) is manual
 (`workflow_dispatch`) and runs with the `production` GitHub environment. It:
 
-1. authenticates through WIF and obtains a short-lived access token;
-2. runs backend lint, format, type checks and tests;
-3. installs frontend dependencies, lints and builds with the Firebase variables;
-4. builds and pushes the API image tagged with the commit SHA;
-5. updates and executes `splittogether-migrate`, waiting for success;
-6. deploys the API image to Cloud Run;
-7. builds nothing new for Hosting but deploys the already-built `frontend/dist` with
-   `infra/deploy_hosting.py`;
-8. smoke-tests the Hosting root, the API root, unauthenticated `401`, Cloud Run `/health`
+1. runs a separate `checks` job with no OIDC token: backend lint, format, type checks and
+   tests; frontend dependency install, lint and build with the Firebase variables; uploads
+   the built `frontend/dist` as an artifact;
+2. starts the `deploy` job only after checks pass, downloads that artifact, and then
+   authenticates through WIF to obtain a short-lived access token;
+3. builds and pushes the API image tagged with the commit SHA;
+4. updates and executes `splittogether-migrate`, waiting for success;
+5. deploys the API image to Cloud Run;
+6. deploys the already-built `frontend/dist` with `infra/deploy_hosting.py`;
+7. smoke-tests the Hosting root, the API root, unauthenticated `401`, Cloud Run `/health`
    and the production-only `404` for `/docs`.
+
+Dependency installs and builds run only in the token-less `checks` job. Keep it that way:
+the deploy job must not run `uv sync`, `npm ci` or other dependency lifecycle scripts
+after GitHub exposes the job-scoped OIDC token.
 
 Migrations run before the new API revision receives traffic. Keep migrations
 backward-compatible with the currently serving revision.

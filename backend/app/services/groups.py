@@ -126,6 +126,30 @@ def ensure_not_archived(group: Group) -> None:
         raise ConflictError("Group is archived and read-only.", code="GROUP_ARCHIVED")
 
 
+def lock_group(session: Session, group_id: UUID) -> None:
+    """Serialize balance-affecting writes for one group.
+
+    Settlement validation reads the current net balances before inserting a
+    record. Locking the group row closes the check-then-act window between two
+    concurrent settlements or expense writes.
+    """
+    session.execute(select(Group.id).where(Group.id == group_id).with_for_update())
+
+
+def lock_group_for_member(
+    session: Session,
+    group_id: UUID,
+    user: User,
+    *,
+    admin: bool = False,
+) -> tuple[Group, GroupMember]:
+    """Lock a group row and re-check the actor's current membership and role."""
+    group, _ = require_membership(session, group_id, user, admin=admin)
+    lock_group(session, group.id)
+    session.refresh(group)
+    return require_membership(session, group_id, user, admin=admin)
+
+
 def require_active_members(
     session: Session,
     group_id: UUID,
@@ -202,7 +226,7 @@ def update_group(
     user: User,
     data: GroupUpdate,
 ) -> GroupRead:
-    group, membership = require_membership(session, group_id, user, admin=True)
+    group, membership = lock_group_for_member(session, group_id, user, admin=True)
     ensure_not_archived(group)
 
     changes = data.model_dump(exclude_unset=True)
@@ -249,7 +273,7 @@ def update_group(
 
 
 def archive_group(session: Session, group_id: UUID, user: User) -> GroupRead:
-    group, membership = require_membership(session, group_id, user, admin=True)
+    group, membership = lock_group_for_member(session, group_id, user, admin=True)
     if group.archived_at is None:
         group.archived_at = utcnow()
         session.commit()
@@ -290,7 +314,7 @@ def remove_member(
     actor: User,
     target_user_id: UUID,
 ) -> MemberRead:
-    group, _ = require_membership(session, group_id, actor, admin=True)
+    group, _ = lock_group_for_member(session, group_id, actor, admin=True)
     ensure_not_archived(group)
 
     target = session.get(GroupMember, (group.id, target_user_id))

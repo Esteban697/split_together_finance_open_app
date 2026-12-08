@@ -14,6 +14,7 @@ from app.schemas.group import MemberRead
 from app.schemas.invitation import InvitationAccepted, InvitationCreate
 from app.services.groups import (
     ensure_not_archived,
+    lock_group,
     require_membership,
     to_group_read,
 )
@@ -37,6 +38,10 @@ def create_invitation(
 ) -> tuple[Invitation, str]:
     group, _ = require_membership(session, group_id, actor, admin=True)
     ensure_not_archived(group)
+    lock_group(session, group.id)
+    session.refresh(group)
+    ensure_not_archived(group)
+    require_membership(session, group.id, actor, admin=True)
 
     settings = get_settings()
     days = data.expires_in_days or settings.invitation_expiry_days
@@ -60,11 +65,28 @@ def create_invitation(
 
 
 def accept_invitation(session: Session, user: User, token: str) -> InvitationAccepted:
+    token_hash = _hash_token(token)
+    invitation = session.scalar(select(Invitation).where(Invitation.token_hash == token_hash))
+    if invitation is None:
+        raise NotFoundError("Invitation not found.", code="INVITATION_NOT_FOUND")
+
+    group = session.get(Group, invitation.group_id)
+    if group is None:
+        raise NotFoundError("Group not found.", code="GROUP_NOT_FOUND")
+    # Group-first lock order matches revoke_invitation and the other group
+    # mutations; the invitation row is re-read under the lock below.
+    lock_group(session, group.id)
+    session.refresh(group)
     invitation = session.scalar(
-        select(Invitation).where(Invitation.token_hash == _hash_token(token)).with_for_update()
+        select(Invitation)
+        .where(Invitation.token_hash == token_hash)
+        .with_for_update()
+        .execution_options(populate_existing=True)
     )
     if invitation is None:
         raise NotFoundError("Invitation not found.", code="INVITATION_NOT_FOUND")
+    if group.archived_at is not None:
+        raise ConflictError("Group is archived.", code="GROUP_ARCHIVED")
 
     now = utcnow()
     if invitation.revoked_at is not None:
@@ -73,12 +95,6 @@ def accept_invitation(session: Session, user: User, token: str) -> InvitationAcc
         raise ConflictError("Invitation was already used.", code="INVITATION_ALREADY_USED")
     if _as_utc(invitation.expires_at) <= now:
         raise ConflictError("Invitation has expired.", code="INVITATION_EXPIRED")
-
-    group = session.get(Group, invitation.group_id)
-    if group is None:
-        raise NotFoundError("Group not found.", code="GROUP_NOT_FOUND")
-    if group.archived_at is not None:
-        raise ConflictError("Group is archived.", code="GROUP_ARCHIVED")
 
     membership = session.get(GroupMember, (group.id, user.id))
     if membership is not None and membership.status == "active":
@@ -138,6 +154,10 @@ def revoke_invitation(
 ) -> Invitation:
     group, _ = require_membership(session, group_id, actor, admin=True)
     ensure_not_archived(group)
+    lock_group(session, group.id)
+    session.refresh(group)
+    ensure_not_archived(group)
+    require_membership(session, group.id, actor, admin=True)
 
     invitation = session.get(Invitation, invitation_id)
     if invitation is None or invitation.group_id != group.id:

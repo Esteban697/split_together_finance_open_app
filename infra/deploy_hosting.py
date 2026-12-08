@@ -61,13 +61,25 @@ def _json_request(
         raise DeployError(f"{method} {url} failed with {exc.code}: {detail}") from exc
 
 
+def _is_publishable(relative: str) -> bool:
+    """Keep hidden files and source maps out of the public Hosting site."""
+    if relative.endswith(".map"):
+        return False
+    return not any(part.startswith(".") for part in relative.split("/"))
+
+
 def _collect_files(dist: Path) -> tuple[dict[str, bytes], dict[str, str]]:
     files: dict[str, bytes] = {}
     hashes: dict[str, str] = {}
+    dist_root = dist.resolve()
     for path in sorted(dist.rglob("*")):
-        if not path.is_file():
+        if path.is_symlink() or not path.is_file():
+            continue
+        if not path.resolve().is_relative_to(dist_root):
             continue
         relative = path.relative_to(dist).as_posix()
+        if not _is_publishable(relative):
+            continue
         url_path = f"/{relative}"
         compressed = gzip.compress(path.read_bytes(), compresslevel=9, mtime=0)
         files[url_path] = compressed
@@ -130,7 +142,20 @@ def deploy(
             {"glob": "**", "path": "/index.html"},
         ],
         "headers": [
-            {"glob": "**", "headers": {"Cache-Control": "no-cache"}},
+            {
+                "glob": "**",
+                "headers": {
+                    "Cache-Control": "no-cache",
+                    "X-Content-Type-Options": "nosniff",
+                    "X-Frame-Options": "DENY",
+                    "Referrer-Policy": "no-referrer",
+                    "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+                    "Content-Security-Policy": (
+                        "frame-ancestors 'none'; base-uri 'self'; object-src 'none'"
+                    ),
+                    "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+                },
+            },
             {
                 "glob": "/assets/**",
                 "headers": {"Cache-Control": "public,max-age=31536000,immutable"},

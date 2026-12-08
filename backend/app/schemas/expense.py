@@ -6,6 +6,9 @@ from pydantic import BaseModel, Field, field_validator
 
 from app.domain.expenses import DEFAULT_EXPENSE_CATEGORY, EXPENSE_CATEGORIES
 
+MAX_SPLIT_PARTICIPANTS = 200
+MAX_SPLIT_ITEMS = 100
+
 
 def _clean_text(value: object, *, empty_to_none: bool) -> object:
     if value is None:
@@ -25,7 +28,10 @@ class PayerAllocationIn(BaseModel):
 
 class EqualSplitIn(BaseModel):
     method: Literal["equal"]
-    participant_user_ids: list[UUID] = Field(min_length=1)
+    participant_user_ids: list[UUID] = Field(
+        min_length=1,
+        max_length=MAX_SPLIT_PARTICIPANTS,
+    )
 
 
 class ExactAllocationIn(BaseModel):
@@ -35,7 +41,10 @@ class ExactAllocationIn(BaseModel):
 
 class ExactSplitIn(BaseModel):
     method: Literal["exact"]
-    allocations: list[ExactAllocationIn] = Field(min_length=1)
+    allocations: list[ExactAllocationIn] = Field(
+        min_length=1,
+        max_length=MAX_SPLIT_PARTICIPANTS,
+    )
 
 
 class PercentageAllocationIn(BaseModel):
@@ -45,7 +54,10 @@ class PercentageAllocationIn(BaseModel):
 
 class PercentageSplitIn(BaseModel):
     method: Literal["percentage"]
-    allocations: list[PercentageAllocationIn] = Field(min_length=1)
+    allocations: list[PercentageAllocationIn] = Field(
+        min_length=1,
+        max_length=MAX_SPLIT_PARTICIPANTS,
+    )
 
 
 class WeightedAllocationIn(BaseModel):
@@ -55,13 +67,19 @@ class WeightedAllocationIn(BaseModel):
 
 class WeightedSplitIn(BaseModel):
     method: Literal["weighted"]
-    allocations: list[WeightedAllocationIn] = Field(min_length=1)
+    allocations: list[WeightedAllocationIn] = Field(
+        min_length=1,
+        max_length=MAX_SPLIT_PARTICIPANTS,
+    )
 
 
 class ItemIn(BaseModel):
     description: str = Field(min_length=1, max_length=200)
     amount_minor: int = Field(gt=0, le=10**15)
-    participant_user_ids: list[UUID] = Field(min_length=1)
+    participant_user_ids: list[UUID] = Field(
+        min_length=1,
+        max_length=MAX_SPLIT_PARTICIPANTS,
+    )
 
     @field_validator("description", mode="before")
     @classmethod
@@ -71,7 +89,7 @@ class ItemIn(BaseModel):
 
 class ItemizedSplitIn(BaseModel):
     method: Literal["itemized"]
-    items: list[ItemIn] = Field(min_length=1)
+    items: list[ItemIn] = Field(min_length=1, max_length=MAX_SPLIT_ITEMS)
 
 
 SplitIn = Annotated[
@@ -86,7 +104,10 @@ class ExpenseCreate(BaseModel):
     currency: str | None = Field(default=None, pattern=r"^[A-Za-z]{3}$")
     category: str = DEFAULT_EXPENSE_CATEGORY
     expense_date: date | None = None
-    payer_allocations: list[PayerAllocationIn] = Field(min_length=1)
+    payer_allocations: list[PayerAllocationIn] = Field(
+        min_length=1,
+        max_length=MAX_SPLIT_PARTICIPANTS,
+    )
     split: SplitIn
     notes: str | None = Field(default=None, max_length=2000)
 
@@ -123,7 +144,10 @@ class ExpenseUpdate(BaseModel):
     category: str | None = None
     expense_date: date | None = None
     notes: str | None = Field(default=None, max_length=2000)
-    payer_allocations: list[PayerAllocationIn] | None = None
+    payer_allocations: list[PayerAllocationIn] | None = Field(
+        default=None,
+        max_length=MAX_SPLIT_PARTICIPANTS,
+    )
     split: SplitIn | None = None
 
     @field_validator("description", mode="before")

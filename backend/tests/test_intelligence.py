@@ -402,15 +402,21 @@ def test_recap_can_add_a_qualitative_ai_narrative(
         _env_file=None,
     )
     monkeypatch.setattr("app.services.recap.get_settings", lambda: settings)
-    monkeypatch.setattr(
-        "app.services.recap.OllamaRecapSuggester.suggest",
-        lambda self, facts, language: (
+    captured_facts: dict[str, object] = {}
+
+    def fake_suggest(self: object, facts: dict[str, object], language: str) -> str:
+        captured_facts.update(facts)
+        return (
             "Food and drink shaped this group's spending, and the group still has an open balance."
             if language == "en"
             else (
                 "La comida y la bebida marcaron los gastos del grupo, y aún hay un saldo pendiente."
             )
-        ),
+        )
+
+    monkeypatch.setattr(
+        "app.services.recap.OllamaRecapSuggester.suggest",
+        fake_suggest,
     )
 
     response = client.get(
@@ -422,6 +428,8 @@ def test_recap_can_add_a_qualitative_ai_narrative(
     data = response.json()["data"]
     assert data["narrative_source"] == "ai"
     assert "comida" in data["narrative"].lower()
+    assert "top_contributor" not in captured_facts
+    assert "Alex" not in captured_facts.values()
 
 
 def test_empty_group_recap_is_explicit(
