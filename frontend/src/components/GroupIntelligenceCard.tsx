@@ -20,6 +20,18 @@ const PULSE_KEYS: Record<GroupPulseState, TranslationKey> = {
   quiet: 'intelligence.pulse.quiet',
 }
 
+const BUDGET_STATUS_KEYS: Record<
+  NonNullable<GroupIntelligence['pulse']['budget_status']>,
+  TranslationKey
+> = {
+  budget_only: 'intelligence.budgetStatus.budgetOnly',
+  not_started: 'intelligence.budgetStatus.notStarted',
+  insufficient_data: 'intelligence.budgetStatus.insufficientData',
+  on_track: 'intelligence.budgetStatus.onTrack',
+  over_budget: 'intelligence.budgetStatus.overBudget',
+  completed: 'intelligence.budgetStatus.completed',
+}
+
 export function GroupIntelligenceCard({ groupId }: { groupId: string }) {
   const { token } = useAuth()
   const { locale, t } = useI18n()
@@ -62,6 +74,14 @@ export function GroupIntelligenceCard({ groupId }: { groupId: string }) {
         ? 'amber'
         : 'slate'
 
+  const budgetStatus = data.pulse.budget_status
+  const budgetTone =
+    budgetStatus === 'on_track'
+      ? 'mint'
+      : budgetStatus === 'over_budget'
+        ? 'rose'
+        : 'slate'
+
   function insightText(insight: GroupInsight): string | null {
     const { params } = insight
     switch (insight.kind) {
@@ -93,6 +113,41 @@ export function GroupIntelligenceCard({ groupId }: { groupId: string }) {
         </h2>
         <Badge tone={pulseTone}>{t(PULSE_KEYS[data.pulse.state])}</Badge>
       </div>
+
+      {budgetStatus ? (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/[0.03] p-3">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+              {t('intelligence.budget')}
+            </p>
+            <p className="mt-1 text-xs text-slate-400">
+              {t('intelligence.budgetUsed', {
+                percent: data.pulse.budget_percent_used ?? 0,
+              })}
+              {data.pulse.budget_remaining_minor !== null
+                ? ` · ${
+                    data.pulse.budget_remaining_minor >= 0
+                      ? t('intelligence.budgetRemaining', {
+                          amount: formatMoney(
+                            data.pulse.budget_remaining_minor,
+                            currency,
+                            locale,
+                          ),
+                        })
+                      : t('intelligence.budgetOver', {
+                          amount: formatMoney(
+                            -data.pulse.budget_remaining_minor,
+                            currency,
+                            locale,
+                          ),
+                        })
+                  }`
+                : ''}
+            </p>
+          </div>
+          <Badge tone={budgetTone}>{t(BUDGET_STATUS_KEYS[budgetStatus])}</Badge>
+        </div>
+      ) : null}
 
       {data.insights.length > 0 ? (
         <ul className="grid gap-2 sm:grid-cols-3">

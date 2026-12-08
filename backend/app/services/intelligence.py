@@ -11,6 +11,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.db.base import utcnow
+from app.domain.forecast import calculate_forecast
 from app.models import Expense, ExpensePayer, Group, Settlement, User
 from app.schemas.intelligence import (
     GroupInsightRead,
@@ -179,6 +180,14 @@ def get_group_intelligence(
         if insight is not None
     ]
 
+    forecast = calculate_forecast(
+        budget_minor=group.budget_minor,
+        spent_minor=total_spend_minor,
+        start_date=group.start_date,
+        end_date=group.end_date,
+        today=current_date,
+    )
+
     return GroupIntelligenceRead(
         group_id=group.id,
         currency=group.currency,
@@ -194,6 +203,9 @@ def get_group_intelligence(
             expense_count=expense_count,
             total_spend_minor=total_spend_minor,
             settled=settled,
+            budget_status=forecast.status if forecast is not None else None,
+            budget_percent_used=forecast.percent_used if forecast is not None else None,
+            budget_remaining_minor=(forecast.remaining_minor if forecast is not None else None),
         ),
         insights=insights,
     )

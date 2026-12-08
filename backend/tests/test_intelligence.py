@@ -105,6 +105,9 @@ def test_empty_group_is_settled_with_no_insights(
         "expense_count": 0,
         "total_spend_minor": 0,
         "settled": True,
+        "budget_status": None,
+        "budget_percent_used": None,
+        "budget_remaining_minor": None,
     }
     assert data["insights"] == []
 
@@ -203,6 +206,41 @@ def test_self_only_expense_is_settled(
     assert data["pulse"]["settled"] is True
     assert data["pulse"]["expense_count"] == 1
     assert data["pulse"]["total_spend_minor"] == 1000
+
+
+def test_pulse_includes_budget_status(
+    client: TestClient,
+    make_user: Callable[..., ApiUser],
+) -> None:
+    alice = make_user("Alex")
+    group_id = create_group(client, alice)
+    today = date.today()
+    client.patch(
+        f"/api/v1/groups/{group_id}",
+        json={
+            "budget_minor": 10_000,
+            "start_date": (today - timedelta(days=4)).isoformat(),
+            "end_date": (today + timedelta(days=5)).isoformat(),
+        },
+        headers=alice.headers,
+    )
+    create_expense(
+        client,
+        group_id,
+        alice,
+        amount_minor=5_000,
+        participants=[alice],
+        payer=alice,
+        category="food_drink",
+        description="Budget dinner",
+        expense_date=today,
+    )
+
+    data = get_intelligence(client, group_id, alice)
+
+    assert data["pulse"]["budget_status"] == "on_track"
+    assert data["pulse"]["budget_percent_used"] == 50
+    assert data["pulse"]["budget_remaining_minor"] == 5_000
 
 
 def test_archived_group_reports_archived_even_with_open_balance(

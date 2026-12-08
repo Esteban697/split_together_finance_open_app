@@ -1698,6 +1698,47 @@
       },
       "GroupPulseRead": {
         "properties": {
+          "budget_percent_used": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Budget Percent Used"
+          },
+          "budget_remaining_minor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Budget Remaining Minor"
+          },
+          "budget_status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "budget_only",
+                  "not_started",
+                  "insufficient_data",
+                  "on_track",
+                  "over_budget",
+                  "completed"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Budget Status"
+          },
           "expense_count": {
             "title": "Expense Count",
             "type": "integer"
@@ -1739,7 +1780,10 @@
           "last_activity",
           "expense_count",
           "total_spend_minor",
-          "settled"
+          "settled",
+          "budget_status",
+          "budget_percent_used",
+          "budget_remaining_minor"
         ],
         "title": "GroupPulseRead",
         "type": "object"

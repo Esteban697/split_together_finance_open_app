@@ -39,6 +39,16 @@ export interface GroupPulse {
   expense_count: number
   total_spend_minor: number
   settled: boolean
+  budget_status:
+    | 'budget_only'
+    | 'not_started'
+    | 'insufficient_data'
+    | 'on_track'
+    | 'over_budget'
+    | 'completed'
+    | null
+  budget_percent_used: number | null
+  budget_remaining_minor: number | null
 }
 
 export interface GroupInsight {
