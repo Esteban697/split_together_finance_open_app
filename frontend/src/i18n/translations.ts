@@ -84,6 +84,14 @@ export const en = {
   'home.noGroupsBody': 'Create a trip, household or shared budget and invite the people in it.',
   'home.createFirstGroup': 'Create your first group',
 
+  'alerts.title': 'Needs attention',
+  'alerts.overBudget': '{group} is projected to exceed its budget by {amount}.',
+  'alerts.budgetEnding': "{group}'s budget period ends in {days} days.",
+  'alerts.budgetEndingToday': "{group}'s budget period ends today.",
+  'alerts.inactiveOpenBalance':
+    '{group} has an open balance with no activity for {days} days.',
+  'alerts.newActivity': '{count} new updates in {group}.',
+
   'intelligence.title': 'Group intelligence',
   'intelligence.pulse.archived': 'Archived',
   'intelligence.pulse.settled': 'Settled up',
@@ -511,6 +519,16 @@ export const es: Record<TranslationKey, string> = {
   'home.noGroupsBody':
     'Crea un viaje, un hogar o un presupuesto compartido e invita a las personas.',
   'home.createFirstGroup': 'Crea tu primer grupo',
+
+  'alerts.title': 'Requiere atención',
+  'alerts.overBudget': '{group} superará su presupuesto en {amount}.',
+  'alerts.budgetEnding':
+    'El período de presupuesto de {group} termina en {days} días.',
+  'alerts.budgetEndingToday':
+    'El período de presupuesto de {group} termina hoy.',
+  'alerts.inactiveOpenBalance':
+    '{group} tiene un saldo pendiente sin actividad desde hace {days} días.',
+  'alerts.newActivity': '{count} novedades en {group}.',
 
   'intelligence.title': 'Inteligencia del grupo',
   'intelligence.pulse.archived': 'Archivado',

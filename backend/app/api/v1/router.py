@@ -2,6 +2,7 @@ from fastapi import APIRouter
 
 from app.api.v1 import (
     agent,
+    alerts,
     expense_intelligence,
     expenses,
     groups,
@@ -26,6 +27,7 @@ def api_root() -> dict[str, str]:
 
 
 router.include_router(me.router)
+router.include_router(alerts.router)
 router.include_router(groups.router)
 router.include_router(intelligence.router)
 router.include_router(expense_intelligence.router)

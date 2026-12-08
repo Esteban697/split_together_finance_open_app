@@ -12,6 +12,7 @@ import {
   CreateGroupDialog,
   GroupsGrid,
 } from '../components/groups'
+import { AlertsCard } from '../components/AlertsCard'
 import {
   Alert,
   Button,
@@ -56,6 +57,8 @@ export function HomePage() {
           </Button>
         </div>
       </div>
+
+      <AlertsCard />
 
       <Card className="bg-gradient-to-br from-night-900 via-night-900 to-night-800 p-5">
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">

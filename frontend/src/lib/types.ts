@@ -64,6 +64,22 @@ export interface GroupIntelligence {
   insights: GroupInsight[]
 }
 
+export type AlertType =
+  | 'over_budget'
+  | 'budget_period_ending'
+  | 'inactive_open_balance'
+  | 'new_activity'
+
+export interface AlertItem {
+  id: string
+  type: AlertType
+  severity: 'info' | 'warning'
+  group_id: string
+  group_name: string
+  currency: string
+  params: Record<string, string | number>
+}
+
 export interface RecapCategory {
   category: string
   percent: number

@@ -1,5 +1,8 @@
 """Group recap: a deterministic summary plus optional qualitative AI wording."""
 
+import json
+import logging
+import time
 from dataclasses import asdict
 from typing import Literal
 from uuid import UUID
@@ -20,6 +23,8 @@ from app.schemas.recap import (
 from app.services.groups import require_membership
 from app.services.intelligence import get_group_intelligence
 from app.services.ollama import OllamaRecapSuggester
+
+logger = logging.getLogger("splittogether.intelligence")
 
 CATEGORY_LABELS: dict[str, dict[str, str]] = {
     "en": {
@@ -92,7 +97,9 @@ def get_group_recap(
     *,
     language: Literal["en", "es"] = "en",
 ) -> GroupRecapRead:
+    started = time.perf_counter()
     group, _ = require_membership(session, group_id, user)
+    settings = get_settings()
     intelligence = get_group_intelligence(session, group_id, user)
     group_id = intelligence.group_id
 
@@ -142,28 +149,26 @@ def get_group_recap(
     forecast = GroupForecastRead(**asdict(forecast_result)) if forecast_result is not None else None
 
     narrative = None
-    if intelligence.pulse.expense_count > 0:
-        settings = get_settings()
-        if settings.intelligence_llm_enabled:
-            facts = {
-                "state": STATE_LABELS[language][intelligence.pulse.state],
-                "top_category": (
-                    CATEGORY_LABELS[language].get(top_category.category, top_category.category)
-                    if top_category is not None
-                    else None
-                ),
-                "top_contributor": (
-                    top_contributor.display_name if top_contributor is not None else None
-                ),
-                "settled": intelligence.pulse.settled,
-            }
-            if intelligence.pulse.state == "archived":
-                facts["archived"] = True
-            if forecast is not None:
-                facts["budget_status"] = FORECAST_LABELS[language][forecast.status]
-            narrative = OllamaRecapSuggester(settings).suggest(facts, language)
+    if intelligence.pulse.expense_count > 0 and settings.intelligence_llm_enabled:
+        facts = {
+            "state": STATE_LABELS[language][intelligence.pulse.state],
+            "top_category": (
+                CATEGORY_LABELS[language].get(top_category.category, top_category.category)
+                if top_category is not None
+                else None
+            ),
+            "top_contributor": (
+                top_contributor.display_name if top_contributor is not None else None
+            ),
+            "settled": intelligence.pulse.settled,
+        }
+        if intelligence.pulse.state == "archived":
+            facts["archived"] = True
+        if forecast is not None:
+            facts["budget_status"] = FORECAST_LABELS[language][forecast.status]
+        narrative = OllamaRecapSuggester(settings).suggest(facts, language)
 
-    return GroupRecapRead(
+    result = GroupRecapRead(
         group_id=group_id,
         currency=intelligence.currency,
         generated_at=utcnow(),
@@ -179,3 +184,24 @@ def get_group_recap(
         narrative=narrative,
         narrative_source="ai" if narrative is not None else None,
     )
+    logger.info(
+        json.dumps(
+            {
+                "event": "intelligence_run",
+                "feature": "group_recap",
+                "source": result.narrative_source or "none",
+                "ai_enabled": settings.intelligence_llm_enabled,
+                "ai_fallback": (
+                    settings.intelligence_llm_enabled
+                    and narrative is None
+                    and intelligence.pulse.expense_count > 0
+                ),
+                "expense_count": result.expense_count,
+                "has_budget": result.forecast is not None,
+                "budget_status": (result.forecast.status if result.forecast is not None else None),
+                "duration_ms": round((time.perf_counter() - started) * 1000, 1),
+            },
+            separators=(",", ":"),
+        )
+    )
+    return result

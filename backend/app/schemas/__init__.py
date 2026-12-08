@@ -8,6 +8,7 @@ from app.schemas.agent import (
     ExpenseDraftCreate,
     ExpenseDraftRead,
 )
+from app.schemas.alerts import AlertRead
 from app.schemas.expense import (
     AllocationRead,
     ExpenseCreate,
@@ -63,6 +64,7 @@ __all__ = [
     "AgentMember",
     "AgentPreset",
     "AgentUser",
+    "AlertRead",
     "AllocationRead",
     "DuplicateCandidate",
     "ExpenseCreate",

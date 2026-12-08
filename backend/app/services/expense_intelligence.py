@@ -5,6 +5,9 @@ falls back to deterministic rules. Duplicates and split presets are always
 deterministic. The model never calculates amounts or changes an expense.
 """
 
+import json
+import logging
+import time
 from datetime import date, timedelta
 from typing import Literal
 from uuid import UUID
@@ -25,6 +28,8 @@ from app.schemas.expense_intelligence import (
 from app.services.groups import require_membership
 from app.services.ollama import CategorySuggestion, OllamaCategorySuggester
 from app.services.presets import list_presets
+
+logger = logging.getLogger("splittogether.intelligence")
 
 CATEGORY_KEYWORDS: dict[str, tuple[str, ...]] = {
     "food_drink": (
@@ -177,6 +182,7 @@ def get_expense_suggestions(
     user: User,
     data: ExpenseSuggestionRequest,
 ) -> ExpenseSuggestionsRead:
+    started = time.perf_counter()
     group, _ = require_membership(session, group_id, user)
     settings = get_settings()
     suggestion: CategorySuggestion | None = None
@@ -212,6 +218,23 @@ def get_expense_suggestions(
         ExpensePresetSuggestion(id=preset.id, name=preset.name, split=preset.split)
         for preset in list_presets(session, group.id, user)[:5]
     ]
+
+    logger.info(
+        json.dumps(
+            {
+                "event": "intelligence_run",
+                "feature": "expense_suggestions",
+                "source": source or "none",
+                "ai_enabled": settings.intelligence_llm_enabled,
+                "ai_fallback": (settings.intelligence_llm_enabled and source != "ai"),
+                "category_suggested": suggestion is not None,
+                "duplicate_count": len(duplicates),
+                "preset_count": len(presets),
+                "duration_ms": round((time.perf_counter() - started) * 1000, 1),
+            },
+            separators=(",", ":"),
+        )
+    )
 
     return ExpenseSuggestionsRead(
         category=suggestion.category if suggestion is not None else None,

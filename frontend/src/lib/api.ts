@@ -1,6 +1,7 @@
 import { translateApiError } from '../i18n'
 import type { Translate } from '../i18n/translations'
 import type {
+  AlertItem,
   Expense,
   ExpensePage,
   ExpensePreview,
@@ -125,6 +126,9 @@ export interface ExpenseListParams {
 
 export const api = {
   getMe: (token: string) => request<Me>('/me', { token }),
+
+  getAlerts: (token: string, since?: string) =>
+    request<AlertItem[]>(`/alerts${queryString({ since })}`, { token }),
 
   updateMe: (token: string, body: MeUpdate) =>
     request<Me>('/me', { token, method: 'PATCH', body }),
