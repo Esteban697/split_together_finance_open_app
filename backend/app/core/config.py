@@ -20,7 +20,9 @@ class Settings(BaseSettings):
 
     app_name: str = "SplitTogether API"
     app_version: str = "0.2.0"
-    app_env: str = "development"
+    # Secure by default: an environment that forgets APP_ENV is treated as
+    # production, so it cannot silently fall back to development auth or docs.
+    app_env: str = "production"
     api_v1_prefix: str = "/api/v1"
 
     # Development default only; production values come from the environment.
@@ -62,6 +64,9 @@ class Settings(BaseSettings):
     # Per-user, per-feature daily ceiling for paid model calls. Deterministic
     # suggestions and recaps are not limited.
     ai_daily_call_limit: int = Field(default=100, ge=1, le=10_000)
+    # Per-user daily ceiling for storage-growing writes (groups, expenses,
+    # drafts, invitations, presets and settlements).
+    daily_write_limit: int = Field(default=200, ge=1, le=100_000)
 
     @model_validator(mode="after")
     def validate_settings(self) -> Self:
@@ -83,11 +88,11 @@ class Settings(BaseSettings):
             raise ValueError("INVITATION_EXPIRY_DAYS cannot exceed INVITATION_MAX_EXPIRY_DAYS.")
 
         if (
-            self.app_env == "production"
+            self.app_env not in ("development", "test")
             and self.auth_jwt_secret is not None
             and self.auth_jwt_secret.get_secret_value() == DEV_JWT_SECRET
         ):
-            raise ValueError("Refusing to start in production with the development JWT secret.")
+            raise ValueError("Refusing the development JWT secret outside development/test.")
 
         if (
             self.agent_service_token is not None
@@ -96,11 +101,11 @@ class Settings(BaseSettings):
             raise ValueError("AGENT_SERVICE_TOKEN must be at least 16 characters.")
 
         if (
-            self.app_env == "production"
+            self.app_env not in ("development", "test")
             and self.agent_service_token is not None
             and self.agent_service_token.get_secret_value() == DEV_AGENT_SERVICE_TOKEN
         ):
-            raise ValueError("Refusing to start in production with the development agent token.")
+            raise ValueError("Refusing the development agent token outside development/test.")
 
         if self.intelligence_llm_enabled and (not self.ollama_model or self.ollama_api_key is None):
             raise ValueError(

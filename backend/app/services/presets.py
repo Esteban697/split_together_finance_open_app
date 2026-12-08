@@ -35,6 +35,7 @@ from app.services.groups import (
     require_active_members,
     require_membership,
 )
+from app.services.write_quota import consume_write_or_raise
 
 _SPLIT_ADAPTER: TypeAdapter[SplitIn] = TypeAdapter(SplitIn)
 
@@ -132,6 +133,7 @@ def create_preset(
 ) -> SplitPresetRead:
     group, _ = require_membership(session, group_id, user)
     ensure_not_archived(group)
+    consume_write_or_raise(session, user)
     lock_group(session, group.id)
     session.refresh(group)
     ensure_not_archived(group)

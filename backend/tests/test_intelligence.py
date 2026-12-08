@@ -33,7 +33,8 @@ def add_member(
     )
     assert invitation.status_code == 201, invitation.text
     accepted = client.post(
-        f"/api/v1/invitations/{invitation.json()['data']['token']}/accept",
+        "/api/v1/invitations/accept",
+        json={"token": invitation.json()["data"]["token"]},
         headers=member.headers,
     )
     assert accepted.status_code == 200, accepted.text

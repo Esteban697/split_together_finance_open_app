@@ -111,7 +111,7 @@ def create_invitation(
             group_id=invitation.group_id,
             token=token,
             expires_at=invitation.expires_at,
-            accept_path=f"{settings.api_v1_prefix}/invitations/{token}/accept",
+            accept_path=f"{settings.api_v1_prefix}/invitations/accept",
         ),
     )
 

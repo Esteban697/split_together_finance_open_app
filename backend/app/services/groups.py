@@ -13,6 +13,7 @@ from app.core.errors import (
 from app.db.base import utcnow
 from app.models import Expense, Group, GroupMember, User
 from app.schemas.group import GroupCreate, GroupRead, GroupUpdate, MemberRead
+from app.services.write_quota import consume_write_or_raise
 
 
 def _member_counts(session: Session, group_ids: Sequence[UUID]) -> dict[UUID, int]:
@@ -68,6 +69,7 @@ def list_groups(
 
 
 def create_group(session: Session, owner: User, data: GroupCreate) -> GroupRead:
+    consume_write_or_raise(session, owner)
     group = Group(
         name=data.name,
         description=data.description,

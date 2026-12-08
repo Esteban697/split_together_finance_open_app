@@ -158,7 +158,7 @@ Details: [architecture](docs/deployment/architecture.md) ·
 | DELETE | `/api/v1/groups/{group_id}/members/{user_id}` | Admin |
 | POST | `/api/v1/groups/{group_id}/invitations` | Admin |
 | DELETE | `/api/v1/groups/{group_id}/invitations/{invitation_id}` | Admin |
-| POST | `/api/v1/invitations/{token}/accept` | Authenticated |
+| POST | `/api/v1/invitations/accept` | Authenticated; token in body |
 | GET / POST | `/api/v1/groups/{group_id}/expenses` | Member |
 | POST | `/api/v1/groups/{group_id}/expenses/preview` | Member |
 | GET / PATCH / DELETE | `/api/v1/expenses/{expense_id}` | Member / Creator or admin |

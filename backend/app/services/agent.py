@@ -29,6 +29,7 @@ from app.schemas.expense import ExpenseCreate, ExpensePreview, ExpenseRead, Spli
 from app.services.expense_intelligence import find_duplicates
 from app.services.expenses import create_expense, get_expense, preview_expense
 from app.services.groups import ensure_not_archived, lock_group, require_membership
+from app.services.write_quota import consume_write_or_raise
 
 _PREVIEW_ADAPTER: TypeAdapter[ExpensePreview] = TypeAdapter(ExpensePreview)
 _SPLIT_ADAPTER: TypeAdapter[SplitIn] = TypeAdapter(SplitIn)
@@ -168,6 +169,7 @@ def create_draft(
 ) -> ExpenseDraftRead:
     group, _ = require_membership(session, data.group_id, user)
     ensure_not_archived(group)
+    consume_write_or_raise(session, user)
     lock_group(session, group.id)
     session.refresh(group)
     ensure_not_archived(group)

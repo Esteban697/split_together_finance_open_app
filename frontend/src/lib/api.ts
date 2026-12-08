@@ -177,9 +177,10 @@ export const api = {
     }),
 
   acceptInvitation: (token: string, invitationToken: string) =>
-    request<InvitationAccepted>(`/invitations/${invitationToken}/accept`, {
+    request<InvitationAccepted>('/invitations/accept', {
       token,
       method: 'POST',
+      body: { token: invitationToken },
     }),
 
   listExpenses: (token: string, groupId: string, params: ExpenseListParams = {}) =>

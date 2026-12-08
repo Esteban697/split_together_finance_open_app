@@ -49,6 +49,16 @@ class NotFoundError(AppError):
         super().__init__(message, code=code, status_code=404)
 
 
+class RateLimitError(AppError):
+    def __init__(
+        self,
+        message: str,
+        *,
+        code: str = "RATE_LIMITED",
+    ) -> None:
+        super().__init__(message, code=code, status_code=429)
+
+
 class ConflictError(AppError):
     def __init__(self, message: str, *, code: str = "CONFLICT") -> None:
         super().__init__(message, code=code, status_code=409)

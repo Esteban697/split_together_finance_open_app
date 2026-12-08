@@ -42,6 +42,18 @@ def invite(
     return response.json()["data"]
 
 
+def accept(
+    client: TestClient,
+    token: str,
+    headers: dict[str, str],
+):
+    return client.post(
+        "/api/v1/invitations/accept",
+        json={"token": token},
+        headers=headers,
+    )
+
+
 def test_invitation_token_is_hashed_at_rest(
     client: TestClient,
     session_factory: Any,
@@ -53,7 +65,7 @@ def test_invitation_token_is_hashed_at_rest(
     created = invite(client, alice.headers, group["id"])
 
     assert created["token"]
-    assert created["accept_path"].endswith(f"/invitations/{created['token']}/accept")
+    assert created["accept_path"].endswith("/invitations/accept")
 
     with session_factory() as session:
         stored = session.scalar(select(Invitation))
@@ -71,14 +83,8 @@ def test_accepting_invitation_twice_conflicts(
     group = create_group(client, alice.headers)
     created = invite(client, alice.headers, group["id"])
 
-    first = client.post(
-        f"/api/v1/invitations/{created['token']}/accept",
-        headers=bob.headers,
-    )
-    second = client.post(
-        f"/api/v1/invitations/{created['token']}/accept",
-        headers=bob.headers,
-    )
+    first = accept(client, created["token"], bob.headers)
+    second = accept(client, created["token"], bob.headers)
 
     assert first.status_code == 200
     assert second.status_code == 409
@@ -101,10 +107,7 @@ def test_expired_invitation_is_rejected(
         stored.expires_at = datetime.now(UTC) - timedelta(minutes=1)
         session.commit()
 
-    response = client.post(
-        f"/api/v1/invitations/{created['token']}/accept",
-        headers=bob.headers,
-    )
+    response = accept(client, created["token"], bob.headers)
 
     assert response.status_code == 409
     assert response.json()["error"]["code"] == "INVITATION_EXPIRED"
@@ -123,10 +126,7 @@ def test_revoked_invitation_is_rejected(
         f"/api/v1/groups/{group['id']}/invitations/{created['id']}",
         headers=alice.headers,
     )
-    response = client.post(
-        f"/api/v1/invitations/{created['token']}/accept",
-        headers=bob.headers,
-    )
+    response = accept(client, created["token"], bob.headers)
 
     assert revoked.status_code == 200
     assert revoked.json()["data"]["revoked_at"] is not None
@@ -162,10 +162,7 @@ def test_unknown_invitation_token_is_not_found(
 ) -> None:
     bob = make_user("Bob")
 
-    response = client.post(
-        "/api/v1/invitations/not-a-real-token/accept",
-        headers=bob.headers,
-    )
+    response = accept(client, "not-a-real-token", bob.headers)
 
     assert response.status_code == 404
     assert response.json()["error"]["code"] == "INVITATION_NOT_FOUND"
@@ -198,10 +195,7 @@ def test_archived_group_rejects_invitation_acceptance(
     created = invite(client, alice.headers, group["id"])
 
     client.post(f"/api/v1/groups/{group['id']}/archive", headers=alice.headers)
-    response = client.post(
-        f"/api/v1/invitations/{created['token']}/accept",
-        headers=bob.headers,
-    )
+    response = accept(client, created["token"], bob.headers)
 
     assert response.status_code == 409
     assert response.json()["error"]["code"] == "GROUP_ARCHIVED"
@@ -216,17 +210,14 @@ def test_removed_member_can_rejoin_with_new_invitation(
     group = create_group(client, alice.headers)
 
     first = invite(client, alice.headers, group["id"])
-    client.post(f"/api/v1/invitations/{first['token']}/accept", headers=bob.headers)
+    accept(client, first["token"], bob.headers)
     client.delete(
         f"/api/v1/groups/{group['id']}/members/{bob.id}",
         headers=alice.headers,
     )
 
     second = invite(client, alice.headers, group["id"])
-    rejoined = client.post(
-        f"/api/v1/invitations/{second['token']}/accept",
-        headers=bob.headers,
-    )
+    rejoined = accept(client, second["token"], bob.headers)
 
     assert rejoined.status_code == 200
     assert rejoined.json()["data"]["member"]["role"] == "member"

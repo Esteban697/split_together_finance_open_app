@@ -10,6 +10,10 @@ class InvitationCreate(BaseModel):
     expires_in_days: int | None = Field(default=None, ge=1, le=366)
 
 
+class InvitationAccept(BaseModel):
+    token: str = Field(min_length=8, max_length=200)
+
+
 class InvitationCreated(BaseModel):
     id: UUID
     group_id: UUID

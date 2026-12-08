@@ -56,6 +56,7 @@ from app.services.groups import (
     require_active_members,
     require_membership,
 )
+from app.services.write_quota import consume_write_or_raise
 
 
 def _domain_error(exc: SplitValidationError) -> ValidationAppError:
@@ -288,6 +289,7 @@ def create_expense(
 ) -> tuple[ExpenseRead, bool]:
     group, _ = require_membership(session, group_id, user)
     ensure_not_archived(group)
+    consume_write_or_raise(session, user)
     lock_group(session, group.id)
     # The archive flag and actor membership may have changed while waiting.
     session.refresh(group)
@@ -347,16 +349,29 @@ def _load_visible_expense(
     expense_id: UUID,
     user: User,
 ) -> tuple[Expense, Group, GroupMember]:
-    expense = session.get(Expense, expense_id)
-    if expense is None or expense.deleted_at is not None:
+    # One join returns the expense, group and active membership together. The
+    # same query shape is used for a missing UUID, a soft-deleted row and an
+    # expense in a group the caller cannot access, so those paths do not run
+    # different numbers of membership queries.
+    row = session.execute(
+        select(Expense, Group, GroupMember)
+        .join(Group, Group.id == Expense.group_id)
+        .join(
+            GroupMember,
+            and_(
+                GroupMember.group_id == Group.id,
+                GroupMember.user_id == user.id,
+                GroupMember.status == "active",
+            ),
+        )
+        .where(
+            Expense.id == expense_id,
+            Expense.deleted_at.is_(None),
+        )
+    ).first()
+    if row is None:
         raise NotFoundError("Expense not found.", code="EXPENSE_NOT_FOUND")
-    try:
-        group, membership = require_membership(session, expense.group_id, user)
-    except NotFoundError:
-        # Match the nonexistent/deleted response so a UUID cannot be used to
-        # confirm that an expense exists in a group the caller cannot access.
-        raise NotFoundError("Expense not found.", code="EXPENSE_NOT_FOUND") from None
-    return expense, group, membership
+    return row[0], row[1], row[2]
 
 
 def get_expense(session: Session, expense_id: UUID, user: User) -> ExpenseRead:

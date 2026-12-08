@@ -101,6 +101,7 @@ export default function App() {
             />
             <Route path="activity" element={<ActivityPage />} />
             <Route path="profile" element={<ProfilePage />} />
+            <Route path="invite" element={<JoinPage />} />
             <Route path="invite/:token" element={<JoinPage />} />
             <Route path="*" element={<NotFound />} />
           </Route>

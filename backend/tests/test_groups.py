@@ -1,8 +1,11 @@
 from collections.abc import Callable
 from typing import Any
 
+import pytest
 from fastapi.testclient import TestClient
+from pydantic import SecretStr
 
+from app.core.config import Settings
 from tests.support import ApiUser
 
 
@@ -42,11 +45,43 @@ def invite_and_join(
     token = invitation.json()["data"]["token"]
 
     accepted = client.post(
-        f"/api/v1/invitations/{token}/accept",
+        "/api/v1/invitations/accept",
+        json={"token": token},
         headers=member_headers,
     )
     assert accepted.status_code == 200, accepted.text
     return accepted.json()["data"]
+
+
+def test_write_quota_denied_returns_429(
+    client: TestClient,
+    make_user: Callable[..., ApiUser],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    alice = make_user("Alex")
+    settings = Settings(
+        app_env="test",
+        auth_mode="dev",
+        auth_jwt_secret=SecretStr("test-secret"),
+        daily_write_limit=1,
+        _env_file=None,
+    )
+    monkeypatch.setattr("app.services.write_quota.get_settings", lambda: settings)
+
+    first = client.post(
+        "/api/v1/groups",
+        json={"name": "First group", "currency": "EUR"},
+        headers=alice.headers,
+    )
+    second = client.post(
+        "/api/v1/groups",
+        json={"name": "Second group", "currency": "EUR"},
+        headers=alice.headers,
+    )
+
+    assert first.status_code == 201, first.text
+    assert second.status_code == 429
+    assert second.json()["error"]["code"] == "WRITE_QUOTA_EXCEEDED"
 
 
 def test_create_group_makes_creator_admin(

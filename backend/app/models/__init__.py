@@ -7,6 +7,7 @@ from app.models.preset import SplitPreset
 from app.models.settlement import Settlement
 from app.models.telegram import TelegramLink, TelegramLinkToken
 from app.models.user import User
+from app.models.write_usage import WriteUsageDaily
 
 __all__ = [
     "AIUsageDaily",
@@ -22,4 +23,5 @@ __all__ = [
     "TelegramLink",
     "TelegramLinkToken",
     "User",
+    "WriteUsageDaily",
 ]

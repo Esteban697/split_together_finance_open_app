@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useLocation, useParams } from 'react-router-dom'
 
 import { useAuth } from '../auth/context'
 import { useI18n } from '../i18n'
@@ -14,7 +14,11 @@ type JoinState =
   | { status: 'error'; message: string }
 
 export function JoinPage() {
-  const { token: invitationToken } = useParams<{ token: string }>()
+  const { token: legacyToken } = useParams<{ token: string }>()
+  const location = useLocation()
+  // The fragment is never sent to Hosting, Cloud Run or proxy logs. Keep the
+  // legacy path parameter readable for invitations shared before this change.
+  const invitationToken = location.hash.slice(1) || legacyToken
   const { token } = useAuth()
   const { t } = useI18n()
   const [state, setState] = useState<JoinState>({ status: 'working' })

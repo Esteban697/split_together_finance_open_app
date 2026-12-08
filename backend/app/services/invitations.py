@@ -18,6 +18,7 @@ from app.services.groups import (
     require_membership,
     to_group_read,
 )
+from app.services.write_quota import consume_write_or_raise
 
 
 def _hash_token(token: str) -> str:
@@ -38,6 +39,7 @@ def create_invitation(
 ) -> tuple[Invitation, str]:
     group, _ = require_membership(session, group_id, actor, admin=True)
     ensure_not_archived(group)
+    consume_write_or_raise(session, actor)
     lock_group(session, group.id)
     session.refresh(group)
     ensure_not_archived(group)

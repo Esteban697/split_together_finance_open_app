@@ -2230,6 +2230,21 @@
         "title": "HTTPValidationError",
         "type": "object"
       },
+      "InvitationAccept": {
+        "properties": {
+          "token": {
+            "maxLength": 200,
+            "minLength": 8,
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token"
+        ],
+        "title": "InvitationAccept",
+        "type": "object"
+      },
       "InvitationAccepted": {
         "properties": {
           "group": {
@@ -5228,20 +5243,19 @@
         ]
       }
     },
-    "/api/v1/invitations/{token}/accept": {
+    "/api/v1/invitations/accept": {
       "post": {
-        "operationId": "accept_api_v1_invitations__token__accept_post",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "token",
-            "required": true,
-            "schema": {
-              "title": "Token",
-              "type": "string"
+        "operationId": "accept_api_v1_invitations_accept_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InvitationAccept"
+              }
             }
-          }
-        ],
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {

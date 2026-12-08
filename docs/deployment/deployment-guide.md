@@ -296,6 +296,11 @@ day. The quota is stored in PostgreSQL (`ai_usage_daily`) so it is shared by eve
 Cloud Run instance. When it is exhausted, expense suggestions fall back to keyword
 rules and the recap omits the AI narrative; deterministic features continue to work.
 
+`DAILY_WRITE_LIMIT` defaults to 200 storage-growing writes per user per UTC day
+(groups, expenses, drafts, invitations, presets and settlements). The counter lives in
+`write_usage_daily` and returns `429 WRITE_QUOTA_EXCEEDED` when exhausted, protecting
+the free-tier database from a single account.
+
 ## 10. Local development after cloning
 
 ```bash

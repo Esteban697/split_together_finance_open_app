@@ -142,7 +142,7 @@ export function SettingsTab({
   }
 
   const inviteLink = invitation
-    ? `${window.location.origin}/invite/${invitation.token}`
+    ? `${window.location.origin}/invite#${invitation.token}`
     : null
 
   async function copyInviteLink() {

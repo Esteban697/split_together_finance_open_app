@@ -20,6 +20,7 @@ from app.services.groups import (
     require_group_members,
     require_membership,
 )
+from app.services.write_quota import consume_write_or_raise
 
 
 def _display_names(
@@ -64,6 +65,7 @@ def record_settlement(
 ) -> SettlementRead:
     group, _ = require_membership(session, group_id, actor)
     ensure_not_archived(group)
+    consume_write_or_raise(session, actor)
     lock_group(session, group.id)
     session.refresh(group)
     ensure_not_archived(group)
