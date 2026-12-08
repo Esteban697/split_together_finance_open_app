@@ -295,10 +295,21 @@ The external-assistant contract has a black-box consumer suite in `backend/tests
 an OpenAPI freshness check, and a runnable harness; the production deployment is validated by
 the smoke checks in the deploy workflow.
 
-The web app was exercised with a Playwright/Edge smoke flow at mobile (390×844) and desktop
-(1280×900) sizes: sign-in, group creation, invite acceptance, expense creation with preview,
-balances, settlement recording and history. Screenshots are in
-[`docs/screenshots`](docs/screenshots). No automated UI test suite is committed yet.
+A committed Playwright end-to-end flow (`frontend/e2e/`) runs against the Docker Compose
+stack at a mobile viewport. It signs in with a development token, creates a group, adds an
+expense and checks for horizontal overflow and console errors. CI runs it in the `E2E` job.
+
+```bash
+docker compose up -d --build
+cd frontend
+npm run test:e2e:install
+export E2E_DEV_TOKEN="$(docker compose -f ../docker-compose.yml exec -T api \
+  python -m scripts.mint_dev_token --name 'E2E Alex' --email e2e@example.com)"
+npm run test:e2e
+```
+
+Screenshots from manual mobile and desktop validation are in
+[`docs/screenshots`](docs/screenshots).
 
 ## Repository layout
 

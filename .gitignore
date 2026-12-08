@@ -1,5 +1,6 @@
 # Local-only design documents (not published)
 SplitTogether_Product_Technical_Specification.html
+splittogether_intelligence_claude_code_spec.html
 
 # Environment and secrets
 .env
@@ -25,6 +26,9 @@ htmlcov/
 node_modules/
 dist/
 *.local
+test-results/
+playwright-report/
+blob-report/
 
 # Docker / local data
 pgdata/
