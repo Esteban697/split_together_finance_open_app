@@ -352,6 +352,22 @@
         "title": "Envelope[GroupRead]",
         "type": "object"
       },
+      "Envelope_GroupRecapRead_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/GroupRecapRead"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "Envelope[GroupRecapRead]",
+        "type": "object"
+      },
       "Envelope_InvitationAccepted_": {
         "properties": {
           "data": {
@@ -1647,6 +1663,99 @@
         "title": "GroupRead",
         "type": "object"
       },
+      "GroupRecapRead": {
+        "properties": {
+          "archived": {
+            "title": "Archived",
+            "type": "boolean"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "expense_count": {
+            "title": "Expense Count",
+            "type": "integer"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "group_id": {
+            "format": "uuid",
+            "title": "Group Id",
+            "type": "string"
+          },
+          "period_end": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period End"
+          },
+          "period_start": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period Start"
+          },
+          "settled": {
+            "title": "Settled",
+            "type": "boolean"
+          },
+          "top_category": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RecapCategory"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "top_contributor": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RecapContributor"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "total_spend_minor": {
+            "title": "Total Spend Minor",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "group_id",
+          "currency",
+          "generated_at",
+          "archived",
+          "expense_count",
+          "total_spend_minor",
+          "period_start",
+          "period_end",
+          "top_category",
+          "top_contributor",
+          "settled"
+        ],
+        "title": "GroupRecapRead",
+        "type": "object"
+      },
       "GroupUpdate": {
         "properties": {
           "currency": {
@@ -2132,6 +2241,42 @@
           "remaining_minor"
         ],
         "title": "PreviewValidation",
+        "type": "object"
+      },
+      "RecapCategory": {
+        "properties": {
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "percent": {
+            "title": "Percent",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "category",
+          "percent"
+        ],
+        "title": "RecapCategory",
+        "type": "object"
+      },
+      "RecapContributor": {
+        "properties": {
+          "amount_minor": {
+            "title": "Amount Minor",
+            "type": "integer"
+          },
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "display_name",
+          "amount_minor"
+        ],
+        "title": "RecapContributor",
         "type": "object"
       },
       "SettlementCreate": {
@@ -4062,6 +4207,54 @@
         "summary": "Remove Member",
         "tags": [
           "groups"
+        ]
+      }
+    },
+    "/api/v1/groups/{group_id}/recap": {
+      "get": {
+        "operationId": "get_group_recap_api_v1_groups__group_id__recap_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Group Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_GroupRecapRead_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "UserJWT": []
+          }
+        ],
+        "summary": "Get Group Recap",
+        "tags": [
+          "intelligence"
         ]
       }
     },

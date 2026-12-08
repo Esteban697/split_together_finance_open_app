@@ -54,6 +54,30 @@ export interface GroupIntelligence {
   insights: GroupInsight[]
 }
 
+export interface RecapCategory {
+  category: string
+  percent: number
+}
+
+export interface RecapContributor {
+  display_name: string
+  amount_minor: number
+}
+
+export interface GroupRecap {
+  group_id: string
+  currency: string
+  generated_at: string
+  archived: boolean
+  expense_count: number
+  total_spend_minor: number
+  period_start: string | null
+  period_end: string | null
+  top_category: RecapCategory | null
+  top_contributor: RecapContributor | null
+  settled: boolean
+}
+
 export interface DuplicateCandidate {
   id: string
   description: string

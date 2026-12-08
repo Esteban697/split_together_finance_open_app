@@ -76,6 +76,15 @@ def get_intelligence(client: TestClient, group_id: str, user: ApiUser) -> dict[s
     return response.json()["data"]
 
 
+def get_recap(client: TestClient, group_id: str, user: ApiUser) -> dict[str, Any]:
+    response = client.get(
+        f"/api/v1/groups/{group_id}/recap",
+        headers=user.headers,
+    )
+    assert response.status_code == 200, response.text
+    return response.json()["data"]
+
+
 def test_empty_group_is_settled_with_no_insights(
     client: TestClient,
     make_user: Callable[..., ApiUser],
@@ -274,3 +283,82 @@ def test_mid_window_activity_is_open_balance(
 
     assert data["pulse"]["state"] == "open_balance"
     assert data["pulse"]["settled"] is False
+
+
+def test_recap_summarizes_group_facts(
+    client: TestClient,
+    make_user: Callable[..., ApiUser],
+) -> None:
+    alice = make_user("Alex")
+    bob = make_user("Bob")
+    group_id = create_group(client, alice)
+    add_member(client, alice, bob, group_id)
+    first_day = date.today() - timedelta(days=2)
+    create_expense(
+        client,
+        group_id,
+        alice,
+        amount_minor=1000,
+        participants=[alice, bob],
+        payer=alice,
+        category="food_drink",
+        description="Dinner",
+        expense_date=first_day,
+    )
+    create_expense(
+        client,
+        group_id,
+        bob,
+        amount_minor=500,
+        participants=[alice, bob],
+        payer=bob,
+        category="groceries",
+        description="Groceries",
+        expense_date=date.today(),
+    )
+
+    data = get_recap(client, group_id, alice)
+
+    assert data["archived"] is False
+    assert data["expense_count"] == 2
+    assert data["total_spend_minor"] == 1500
+    assert data["period_start"] == first_day.isoformat()
+    assert data["period_end"] == date.today().isoformat()
+    assert data["top_category"] == {"category": "food_drink", "percent": 67}
+    assert data["top_contributor"] == {"display_name": "Alex", "amount_minor": 1000}
+    assert data["settled"] is False
+
+
+def test_empty_group_recap_is_explicit(
+    client: TestClient,
+    make_user: Callable[..., ApiUser],
+) -> None:
+    alice = make_user("Alex")
+    group_id = create_group(client, alice)
+
+    data = get_recap(client, group_id, alice)
+
+    assert data["expense_count"] == 0
+    assert data["total_spend_minor"] == 0
+    assert data["period_start"] is None
+    assert data["period_end"] is None
+    assert data["top_category"] is None
+    assert data["top_contributor"] is None
+    assert data["settled"] is True
+
+
+def test_non_member_cannot_read_recap(
+    client: TestClient,
+    make_user: Callable[..., ApiUser],
+) -> None:
+    alice = make_user("Alex")
+    bob = make_user("Bob")
+    group_id = create_group(client, alice)
+
+    response = client.get(
+        f"/api/v1/groups/{group_id}/recap",
+        headers=bob.headers,
+    )
+
+    assert response.status_code == 404
+    assert response.json()["error"]["code"] == "GROUP_NOT_FOUND"

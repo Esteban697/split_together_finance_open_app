@@ -95,6 +95,17 @@ export const en = {
   'intelligence.insight.largestExpense': 'Largest expense: {description} ({amount}).',
   'intelligence.insight.topContributor': '{name} paid the most ({amount}).',
 
+  'recap.title': 'Group recap',
+  'recap.finalTitle': 'Final group recap',
+  'recap.empty': 'No expenses yet. Add one and this recap will update automatically.',
+  'recap.activity':
+    '{count} expenses from {start} to {end}, totaling {amount}.',
+  'recap.activitySingle': '{count} expenses on {date}, totaling {amount}.',
+  'recap.category': 'Top category: {category} ({percent}%).',
+  'recap.contributor': '{name} paid the most ({amount}).',
+  'recap.settled': 'Everyone is settled up.',
+  'recap.openBalance': 'The group has an open balance.',
+
   'groups.title': 'Groups',
   'groups.newGroup': 'New group',
   'groups.includeArchived': 'Include archived groups',
@@ -473,6 +484,18 @@ export const es: Record<TranslationKey, string> = {
   'intelligence.insight.categoryMix': '{category} representa {percent}% de los gastos.',
   'intelligence.insight.largestExpense': 'Gasto más grande: {description} ({amount}).',
   'intelligence.insight.topContributor': '{name} es quien más pagó ({amount}).',
+
+  'recap.title': 'Resumen del grupo',
+  'recap.finalTitle': 'Resumen final del grupo',
+  'recap.empty':
+    'Aún no hay gastos. Agrega uno y este resumen se actualizará automáticamente.',
+  'recap.activity':
+    '{count} gastos del {start} al {end}, por un total de {amount}.',
+  'recap.activitySingle': '{count} gastos el {date}, por un total de {amount}.',
+  'recap.category': 'Categoría principal: {category} ({percent}%).',
+  'recap.contributor': '{name} es quien más pagó ({amount}).',
+  'recap.settled': 'Todos están al día.',
+  'recap.openBalance': 'El grupo tiene un saldo pendiente.',
 
   'groups.title': 'Grupos',
   'groups.newGroup': 'Nuevo grupo',
