@@ -258,9 +258,10 @@ confirm balances. See [operations.md](operations.md) for the full validation che
 ## 9. Optional expense-intelligence model
 
 Expense suggestions work without a model: category rules, duplicate warnings and split-preset
-suggestions are deterministic. Ollama Cloud is optional and disabled by default. It may only
-classify an expense description into the existing category enum; it never calculates amounts,
-splits, balances or settlements.
+suggestions are deterministic. Group recaps also remain fully usable without a model. Ollama
+Cloud is optional and disabled by default. It may classify an expense description into the
+existing category enum or write a short qualitative recap from validated facts; it never
+calculates amounts, splits, balances or settlements.
 
 Before enabling it, verify the Ollama Cloud plan, model availability, pricing, rate limits and
 data-processing terms. Do not enable it under the current €0 target without an explicit cost

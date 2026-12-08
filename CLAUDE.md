@@ -130,11 +130,12 @@ Terraform:
   always-on resources (Cloud SQL, NAT, load balancer, clusters, GCS backup buckets, minimum
   instances) without explicit approval.
 - Production disables `/docs`, `/redoc` and `/openapi.json`; `/health` is the liveness route.
-- Group intelligence is deterministic and read-only. It includes a pulse, factual insights and
-  a group recap. Expense suggestions are advisory: category rules, duplicate warnings and split
-  presets work without a model. The optional Ollama Cloud classifier is disabled by default
-  (`INTELLIGENCE_LLM_ENABLED=false`), never performs financial arithmetic, and must fall back
-  cleanly when unavailable.
+- Group intelligence facts are deterministic and read-only. The group recap may add a short
+  AI-written qualitative narrative, but it receives only validated facts and never receives
+  or calculates amounts, counts, percentages or settlement values. Expense suggestions are
+  advisory: category rules, duplicate warnings and split presets work without a model. The
+  optional Ollama Cloud classifier is disabled by default (`INTELLIGENCE_LLM_ENABLED=false`),
+  never performs financial arithmetic, and must fall back cleanly when unavailable.
 - Deployment details and runbooks: `docs/deployment/`.
 
 ## Authentication and API conventions
