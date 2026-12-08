@@ -1,8 +1,8 @@
 # SplitTogether Intelligence — evaluation and proposed roadmap
 
-Status: **evaluation only; no application code has been changed.**
-Input: the Claude Code evaluation brief for seven AI-powered capabilities.
-Date: 2026-12-08.
+Status: **evaluation complete. Slice 1 (deterministic Group Intelligence) was approved and
+implemented; later slices remain unapproved.** This document records the original evaluation
+and the approved first scope.
 
 ## 1. Executive recommendation
 

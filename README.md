@@ -33,6 +33,7 @@ SplitTogether replaces the daily-use essentials of Splitwise for a small circle 
 - English and Latin American Spanish UI, with a header flag toggle and persisted preference
 - Expenses with equal, exact, percentage, weighted and itemized splits, live preview, categories, notes and soft delete
 - Reusable split presets per group
+- Deterministic group intelligence: pulse and factual insights on each group page
 - Deterministic balances, greedy settlement suggestions and settlement history
 - Service-authenticated Telegram agent API: linked context, validated expense drafts, one-time confirm/cancel and account linking
 - A stable JSON API shared by the web app and an optional Telegram assistant

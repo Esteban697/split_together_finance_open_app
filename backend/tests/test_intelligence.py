@@ -167,6 +167,32 @@ def test_active_group_returns_deterministic_insights(
     }
 
 
+def test_self_only_expense_is_settled(
+    client: TestClient,
+    make_user: Callable[..., ApiUser],
+) -> None:
+    alice = make_user("Alex")
+    group_id = create_group(client, alice)
+    create_expense(
+        client,
+        group_id,
+        alice,
+        amount_minor=1000,
+        participants=[alice],
+        payer=alice,
+        category="food_drink",
+        description="Solo lunch",
+        expense_date=date.today(),
+    )
+
+    data = get_intelligence(client, group_id, alice)
+
+    assert data["pulse"]["state"] == "settled"
+    assert data["pulse"]["settled"] is True
+    assert data["pulse"]["expense_count"] == 1
+    assert data["pulse"]["total_spend_minor"] == 1000
+
+
 def test_archived_group_reports_archived_even_with_open_balance(
     client: TestClient,
     make_user: Callable[..., ApiUser],
