@@ -52,6 +52,14 @@ class Settings(BaseSettings):
     agent_draft_expiry_minutes: int = Field(default=15, ge=1, le=120)
     telegram_link_token_expiry_minutes: int = Field(default=10, ge=1, le=60)
 
+    # Optional expense-intelligence model. Disabled by default; deterministic
+    # suggestions remain available when this is off or the provider is unavailable.
+    intelligence_llm_enabled: bool = False
+    ollama_base_url: str = "https://ollama.com"
+    ollama_model: str | None = None
+    ollama_api_key: SecretStr | None = None
+    ollama_timeout_seconds: float = Field(default=3.0, ge=0.5, le=15)
+
     @model_validator(mode="after")
     def validate_settings(self) -> Self:
         if self.auth_mode == "dev":
@@ -85,6 +93,11 @@ class Settings(BaseSettings):
             and self.agent_service_token.get_secret_value() == DEV_AGENT_SERVICE_TOKEN
         ):
             raise ValueError("Refusing to start in production with the development agent token.")
+
+        if self.intelligence_llm_enabled and (not self.ollama_model or self.ollama_api_key is None):
+            raise ValueError(
+                "OLLAMA_MODEL and OLLAMA_API_KEY are required when INTELLIGENCE_LLM_ENABLED=true."
+            )
 
         return self
 

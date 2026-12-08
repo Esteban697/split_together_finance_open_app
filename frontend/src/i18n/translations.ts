@@ -180,6 +180,13 @@ export const en = {
   'expenses.form.groupNotFound': 'Group not found.',
   'expenses.form.saveChanges': 'Save changes',
   'expenses.form.create': 'Create expense',
+
+  'expenseSuggestions.title': 'Suggestions',
+  'expenseSuggestions.category': 'Suggested category: {category}',
+  'expenseSuggestions.use': 'Use',
+  'expenseSuggestions.duplicates': 'Possible duplicates',
+  'expenseSuggestions.duplicate': '{description} · {amount} · {date}',
+  'expenseSuggestions.presets': 'Suggested splits',
   'expenses.detail.edit': 'Edit',
   'expenses.detail.delete': 'Delete',
   'expenses.detail.deleteConfirm':
@@ -537,6 +544,13 @@ export const es: Record<TranslationKey, string> = {
   'expenses.form.groupNotFound': 'Grupo no encontrado.',
   'expenses.form.saveChanges': 'Guardar cambios',
   'expenses.form.create': 'Crear gasto',
+
+  'expenseSuggestions.title': 'Sugerencias',
+  'expenseSuggestions.category': 'Categoría sugerida: {category}',
+  'expenseSuggestions.use': 'Usar',
+  'expenseSuggestions.duplicates': 'Posibles duplicados',
+  'expenseSuggestions.duplicate': '{description} · {amount} · {date}',
+  'expenseSuggestions.presets': 'Divisiones sugeridas',
   'expenses.detail.edit': 'Editar',
   'expenses.detail.delete': 'Eliminar',
   'expenses.detail.deleteConfirm':

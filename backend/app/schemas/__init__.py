@@ -16,6 +16,11 @@ from app.schemas.expense import (
     ExpenseRead,
     ExpenseUpdate,
 )
+from app.schemas.expense_intelligence import (
+    ExpensePresetSuggestion,
+    ExpenseSuggestionRequest,
+    ExpenseSuggestionsRead,
+)
 from app.schemas.group import GroupCreate, GroupRead, GroupUpdate, MemberRead
 from app.schemas.intelligence import (
     GroupInsightRead,
@@ -58,8 +63,11 @@ __all__ = [
     "ExpenseDraftCreate",
     "ExpenseDraftRead",
     "ExpensePage",
+    "ExpensePresetSuggestion",
     "ExpensePreview",
     "ExpenseRead",
+    "ExpenseSuggestionRequest",
+    "ExpenseSuggestionsRead",
     "ExpenseUpdate",
     "GroupBalances",
     "GroupCreate",

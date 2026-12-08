@@ -4,6 +4,7 @@ import type {
   Expense,
   ExpensePage,
   ExpensePreview,
+  ExpenseSuggestions,
   ExpenseWrite,
   Group,
   GroupBalances,
@@ -178,6 +179,22 @@ export const api = {
 
   previewExpense: (token: string, groupId: string, body: ExpenseWrite) =>
     request<ExpensePreview>(`/groups/${groupId}/expenses/preview`, {
+      token,
+      method: 'POST',
+      body,
+    }),
+
+  getExpenseSuggestions: (
+    token: string,
+    groupId: string,
+    body: {
+      description: string
+      amount_minor?: number
+      expense_date?: string
+      expense_id?: string
+    },
+  ) =>
+    request<ExpenseSuggestions>(`/groups/${groupId}/expenses/suggestions`, {
       token,
       method: 'POST',
       body,

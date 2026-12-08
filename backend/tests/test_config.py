@@ -92,3 +92,29 @@ def test_production_refuses_development_agent_token() -> None:
             agent_service_token=SecretStr(DEV_AGENT_SERVICE_TOKEN),
             _env_file=None,
         )
+
+
+def test_llm_mode_requires_model_and_key() -> None:
+    with pytest.raises(ValidationError, match="OLLAMA_MODEL"):
+        Settings(
+            app_env="test",
+            auth_mode="dev",
+            auth_jwt_secret=SecretStr("a-secret"),
+            intelligence_llm_enabled=True,
+            _env_file=None,
+        )
+
+
+def test_llm_mode_accepts_model_and_key() -> None:
+    settings = Settings(
+        app_env="test",
+        auth_mode="dev",
+        auth_jwt_secret=SecretStr("a-secret"),
+        intelligence_llm_enabled=True,
+        ollama_model="test-model",
+        ollama_api_key=SecretStr("test-key"),
+        _env_file=None,
+    )
+
+    assert settings.intelligence_llm_enabled is True
+    assert settings.ollama_model == "test-model"

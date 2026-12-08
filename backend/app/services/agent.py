@@ -9,7 +9,6 @@ from app.core.config import get_settings
 from app.core.errors import ConflictError, NotFoundError
 from app.db.base import utcnow
 from app.models import (
-    Expense,
     ExpenseDraft,
     Group,
     GroupMember,
@@ -27,6 +26,7 @@ from app.schemas.agent import (
     ExpenseDraftRead,
 )
 from app.schemas.expense import ExpenseCreate, ExpensePreview, ExpenseRead, SplitIn
+from app.services.expense_intelligence import find_duplicates
 from app.services.expenses import create_expense, get_expense, preview_expense
 from app.services.groups import ensure_not_archived, require_membership
 
@@ -111,31 +111,12 @@ def _expire_if_needed(session: Session, draft: ExpenseDraft) -> None:
 
 def _duplicates(session: Session, draft: ExpenseDraft) -> list[DuplicateCandidate]:
     payload = ExpenseCreate.model_validate(draft.payload)
-    expense_date = payload.expense_date or utcnow().date()
-
-    rows = session.scalars(
-        select(Expense)
-        .where(
-            Expense.group_id == draft.group_id,
-            Expense.deleted_at.is_(None),
-            Expense.amount_minor == payload.amount_minor,
-            Expense.expense_date >= expense_date - timedelta(days=1),
-            Expense.expense_date <= expense_date + timedelta(days=1),
-        )
-        .order_by(Expense.created_at.desc())
-        .limit(5)
-    ).all()
-
-    return [
-        DuplicateCandidate(
-            id=expense.id,
-            description=expense.description,
-            amount_minor=expense.amount_minor,
-            currency=expense.currency,
-            expense_date=expense.expense_date,
-        )
-        for expense in rows
-    ]
+    return find_duplicates(
+        session,
+        draft.group_id,
+        payload.amount_minor,
+        payload.expense_date,
+    )
 
 
 def _to_read(session: Session, draft: ExpenseDraft) -> ExpenseDraftRead:

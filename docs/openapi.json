@@ -288,6 +288,22 @@
         "title": "Envelope[ExpenseRead]",
         "type": "object"
       },
+      "Envelope_ExpenseSuggestionsRead_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/ExpenseSuggestionsRead"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "Envelope[ExpenseSuggestionsRead]",
+        "type": "object"
+      },
       "Envelope_GroupBalances_": {
         "properties": {
           "data": {
@@ -904,6 +920,56 @@
         "title": "ExpensePage",
         "type": "object"
       },
+      "ExpensePresetSuggestion": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "split": {
+            "discriminator": {
+              "mapping": {
+                "equal": "#/components/schemas/EqualSplitIn",
+                "exact": "#/components/schemas/ExactSplitIn",
+                "itemized": "#/components/schemas/ItemizedSplitIn",
+                "percentage": "#/components/schemas/PercentageSplitIn",
+                "weighted": "#/components/schemas/WeightedSplitIn"
+              },
+              "propertyName": "method"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/EqualSplitIn"
+              },
+              {
+                "$ref": "#/components/schemas/ExactSplitIn"
+              },
+              {
+                "$ref": "#/components/schemas/PercentageSplitIn"
+              },
+              {
+                "$ref": "#/components/schemas/WeightedSplitIn"
+              },
+              {
+                "$ref": "#/components/schemas/ItemizedSplitIn"
+              }
+            ],
+            "title": "Split"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "split"
+        ],
+        "title": "ExpensePresetSuggestion",
+        "type": "object"
+      },
       "ExpensePreview": {
         "properties": {
           "allocations": {
@@ -1056,6 +1122,122 @@
           "allocations"
         ],
         "title": "ExpenseRead",
+        "type": "object"
+      },
+      "ExpenseSuggestionRequest": {
+        "properties": {
+          "amount_minor": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 1000000000000000.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount Minor"
+          },
+          "description": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Description",
+            "type": "string"
+          },
+          "expense_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expense Date"
+          },
+          "expense_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expense Id"
+          }
+        },
+        "required": [
+          "description"
+        ],
+        "title": "ExpenseSuggestionRequest",
+        "type": "object"
+      },
+      "ExpenseSuggestionsRead": {
+        "properties": {
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "duplicates": {
+            "items": {
+              "$ref": "#/components/schemas/DuplicateCandidate"
+            },
+            "title": "Duplicates",
+            "type": "array"
+          },
+          "presets": {
+            "items": {
+              "$ref": "#/components/schemas/ExpensePresetSuggestion"
+            },
+            "title": "Presets",
+            "type": "array"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "enum": [
+                  "ai",
+                  "rules"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          }
+        },
+        "required": [
+          "category",
+          "confidence",
+          "source",
+          "duplicates",
+          "presets"
+        ],
+        "title": "ExpenseSuggestionsRead",
         "type": "object"
       },
       "ExpenseUpdate": {
@@ -3552,6 +3734,64 @@
         "summary": "Preview Expense",
         "tags": [
           "expenses"
+        ]
+      }
+    },
+    "/api/v1/groups/{group_id}/expenses/suggestions": {
+      "post": {
+        "operationId": "suggest_expense_api_v1_groups__group_id__expenses_suggestions_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Group Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExpenseSuggestionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_ExpenseSuggestionsRead_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "UserJWT": []
+          }
+        ],
+        "summary": "Suggest Expense",
+        "tags": [
+          "intelligence"
         ]
       }
     },

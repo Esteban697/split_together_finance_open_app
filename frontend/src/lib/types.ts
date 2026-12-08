@@ -54,6 +54,28 @@ export interface GroupIntelligence {
   insights: GroupInsight[]
 }
 
+export interface DuplicateCandidate {
+  id: string
+  description: string
+  amount_minor: number
+  currency: string
+  expense_date: string
+}
+
+export interface ExpensePresetSuggestion {
+  id: string
+  name: string
+  split: SplitInput
+}
+
+export interface ExpenseSuggestions {
+  category: string | null
+  confidence: number | null
+  source: 'ai' | 'rules' | null
+  duplicates: DuplicateCandidate[]
+  presets: ExpensePresetSuggestion[]
+}
+
 export interface Group {
   id: string
   name: string

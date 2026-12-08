@@ -9,6 +9,7 @@ import { cn } from '../lib/cn'
 import {
   EXPENSE_CATEGORIES,
   categoryLabel,
+  formatDate,
   formatMoney,
   minorToInput,
   parseMoneyToMinor,
@@ -17,7 +18,9 @@ import {
 import type {
   Allocation,
   Expense,
+  ExpensePresetSuggestion,
   ExpensePreview,
+  ExpenseSuggestions,
   ExpenseWrite,
   Group,
   Member,
@@ -102,6 +105,7 @@ export function ExpenseFormPage() {
   const [previewing, setPreviewing] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [suggestions, setSuggestions] = useState<ExpenseSuggestions | null>(null)
 
   const idempotencyKey = useRef<string>(crypto.randomUUID())
   const translateRef = useRef(t)
@@ -224,6 +228,40 @@ export function ExpenseFormPage() {
     () => parseMoneyToMinor(amount, currency),
     [amount, currency],
   )
+
+  useEffect(() => {
+    const trimmedDescription = description.trim()
+    if (!token || !groupId || trimmedDescription.length < 3) {
+      setSuggestions(null)
+      return
+    }
+    let active = true
+    const timer = window.setTimeout(() => {
+      api
+        .getExpenseSuggestions(token, groupId, {
+          description: trimmedDescription,
+          amount_minor: amountMinor ?? undefined,
+          expense_date: date || undefined,
+          expense_id: expenseId,
+        })
+        .then(
+          (result) => {
+            if (active) {
+              setSuggestions(result)
+            }
+          },
+          () => {
+            if (active) {
+              setSuggestions(null)
+            }
+          },
+        )
+    }, 900)
+    return () => {
+      active = false
+      window.clearTimeout(timer)
+    }
+  }, [token, groupId, description, amountMinor, date, expenseId])
 
   const payload = useMemo<ExpenseWrite | null>(() => {
     if (!group || amountMinor === null || amountMinor <= 0) {
@@ -413,6 +451,58 @@ export function ExpenseFormPage() {
     )
   }
 
+  function applyPreset(preset: ExpensePresetSuggestion) {
+    if (!group) {
+      return
+    }
+    const split = preset.split
+    setMethod(split.method)
+    setError(null)
+
+    if (split.method === 'equal') {
+      setParticipantIds(split.participant_user_ids)
+    } else if (split.method === 'exact') {
+      setParticipantIds(split.allocations.map((allocation) => allocation.user_id))
+      setExact(
+        Object.fromEntries(
+          split.allocations.map((allocation) => [
+            allocation.user_id,
+            minorToInput(allocation.amount_minor, group.currency),
+          ]),
+        ),
+      )
+    } else if (split.method === 'percentage') {
+      setParticipantIds(split.allocations.map((allocation) => allocation.user_id))
+      setPercentages(
+        Object.fromEntries(
+          split.allocations.map((allocation) => [
+            allocation.user_id,
+            String(allocation.basis_points / 100),
+          ]),
+        ),
+      )
+    } else if (split.method === 'weighted') {
+      setParticipantIds(split.allocations.map((allocation) => allocation.user_id))
+      setWeights(
+        Object.fromEntries(
+          split.allocations.map((allocation) => [
+            allocation.user_id,
+            String(allocation.weight),
+          ]),
+        ),
+      )
+    } else {
+      setItems(
+        split.items.map((item) => ({
+          id: crypto.randomUUID(),
+          description: item.description,
+          amount: minorToInput(item.amount_minor, group.currency),
+          participantIds: item.participant_user_ids,
+        })),
+      )
+    }
+  }
+
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
     if (!token || !groupId) {
@@ -459,6 +549,14 @@ export function ExpenseFormPage() {
 
   const nameFor = (userId: string) =>
     memberNames.get(userId) ?? t('common.memberFallback')
+  const suggestedCategory =
+    suggestions?.category && suggestions.category !== category
+      ? suggestions.category
+      : null
+  const hasSuggestions =
+    suggestedCategory !== null ||
+    (suggestions?.duplicates.length ?? 0) > 0 ||
+    (suggestions?.presets.length ?? 0) > 0
 
   return (
     <div className="space-y-6">
@@ -546,6 +644,74 @@ export function ExpenseFormPage() {
             </Select>
           </Field>
         </Card>
+
+        {hasSuggestions && suggestions ? (
+          <Card className="space-y-3 border-mint-400/15 bg-mint-400/[0.03]">
+            <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-400">
+              {t('expenseSuggestions.title')}
+            </h2>
+
+            {suggestedCategory ? (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/[0.03] p-3">
+                <p className="text-sm text-slate-300">
+                  {t('expenseSuggestions.category', {
+                    category: categoryLabel(suggestedCategory, t),
+                  })}
+                </p>
+                <Button
+                  variant="secondary"
+                  className="px-3 py-1.5 text-xs"
+                  onClick={() => setCategory(suggestedCategory)}
+                >
+                  {t('expenseSuggestions.use')}
+                </Button>
+              </div>
+            ) : null}
+
+            {suggestions.duplicates.length > 0 ? (
+              <div className="rounded-xl border border-amber-400/20 bg-amber-400/[0.06] p-3">
+                <p className="text-sm font-medium text-amber-100">
+                  {t('expenseSuggestions.duplicates')}
+                </p>
+                <ul className="mt-1 space-y-1 text-xs text-amber-100/80">
+                  {suggestions.duplicates.map((duplicate) => (
+                    <li key={duplicate.id}>
+                      {t('expenseSuggestions.duplicate', {
+                        description: duplicate.description,
+                        amount: formatMoney(
+                          duplicate.amount_minor,
+                          duplicate.currency,
+                          locale,
+                        ),
+                        date: formatDate(duplicate.expense_date, locale),
+                      })}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+
+            {suggestions.presets.length > 0 ? (
+              <div className="space-y-2">
+                <p className="text-sm text-slate-300">
+                  {t('expenseSuggestions.presets')}
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {suggestions.presets.map((preset) => (
+                    <Button
+                      key={preset.id}
+                      variant="secondary"
+                      className="px-3 py-1.5 text-xs"
+                      onClick={() => applyPreset(preset)}
+                    >
+                      {preset.name}
+                    </Button>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+          </Card>
+        ) : null}
 
         <Card className="space-y-4">
           <div>
