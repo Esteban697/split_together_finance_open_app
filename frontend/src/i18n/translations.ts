@@ -102,6 +102,8 @@ export const en = {
   'recap.activity':
     '{count} expenses from {start} to {end}, totaling {amount}.',
   'recap.activitySingle': '{count} expenses on {date}, totaling {amount}.',
+  'recap.activityOne': '1 expense from {start} to {end}, totaling {amount}.',
+  'recap.activitySingleOne': '1 expense on {date}, totaling {amount}.',
   'recap.category': 'Top category: {category} ({percent}%).',
   'recap.contributor': '{name} paid the most ({amount}).',
   'recap.settled': 'Everyone is settled up.',
@@ -512,6 +514,8 @@ export const es: Record<TranslationKey, string> = {
   'recap.activity':
     '{count} gastos del {start} al {end}, por un total de {amount}.',
   'recap.activitySingle': '{count} gastos el {date}, por un total de {amount}.',
+  'recap.activityOne': '1 gasto del {start} al {end}, por un total de {amount}.',
+  'recap.activitySingleOne': '1 gasto el {date}, por un total de {amount}.',
   'recap.category': 'Categoría principal: {category} ({percent}%).',
   'recap.contributor': '{name} es quien más pagó ({amount}).',
   'recap.settled': 'Todos están al día.',

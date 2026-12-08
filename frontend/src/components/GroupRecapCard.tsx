@@ -59,17 +59,27 @@ export function GroupRecapCard({ groupId }: { groupId: string }) {
   const end = data.period_end ? formatDate(data.period_end, locale) : null
   const activity =
     start && end && start !== end
-      ? t('recap.activity', {
-          count: data.expense_count,
-          start,
-          end,
-          amount: formatMoney(data.total_spend_minor, data.currency, locale),
-        })
-      : t('recap.activitySingle', {
-          count: data.expense_count,
-          date: start ?? end ?? '',
-          amount: formatMoney(data.total_spend_minor, data.currency, locale),
-        })
+      ? t(
+          data.expense_count === 1
+            ? 'recap.activityOne'
+            : 'recap.activity',
+          {
+            count: data.expense_count,
+            start,
+            end,
+            amount: formatMoney(data.total_spend_minor, data.currency, locale),
+          },
+        )
+      : t(
+          data.expense_count === 1
+            ? 'recap.activitySingleOne'
+            : 'recap.activitySingle',
+          {
+            count: data.expense_count,
+            date: start ?? end ?? '',
+            amount: formatMoney(data.total_spend_minor, data.currency, locale),
+          },
+        )
 
   const forecast = data.forecast
   const forecastDate = forecast?.end_date
