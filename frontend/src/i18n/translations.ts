@@ -263,6 +263,13 @@ export const en = {
 
   'balances.memberBalances': 'Member balances',
   'balances.suggested': 'Suggested transfers',
+  'balances.plan.optimizedOne': 'Optimized plan: 1 transfer.',
+  'balances.plan.optimizedOther': 'Optimized plan: {count} transfers.',
+  'balances.plan.greedyOne': 'Standard plan: 1 transfer.',
+  'balances.plan.greedyOther': 'Standard plan: {count} transfers.',
+  'balances.plan.savedOne': 'Saves 1 transfer versus the standard plan.',
+  'balances.plan.savedOther':
+    'Saves {count} transfers versus the standard plan.',
   'balances.everyoneSettled': 'Everyone is settled up. No transfers needed.',
   'balances.pays': '{from} pays {to}',
   'balances.advisory': 'advisory',
@@ -690,6 +697,13 @@ export const es: Record<TranslationKey, string> = {
 
   'balances.memberBalances': 'Saldos de los miembros',
   'balances.suggested': 'Transferencias sugeridas',
+  'balances.plan.optimizedOne': 'Plan optimizado: 1 transferencia.',
+  'balances.plan.optimizedOther': 'Plan optimizado: {count} transferencias.',
+  'balances.plan.greedyOne': 'Plan estándar: 1 transferencia.',
+  'balances.plan.greedyOther': 'Plan estándar: {count} transferencias.',
+  'balances.plan.savedOne': 'Ahorra 1 transferencia frente al plan estándar.',
+  'balances.plan.savedOther':
+    'Ahorra {count} transferencias frente al plan estándar.',
   'balances.everyoneSettled': 'Todos están al día. No se necesitan transferencias.',
   'balances.pays': '{from} le paga a {to}',
   'balances.advisory': 'sugerencia',

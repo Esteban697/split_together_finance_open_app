@@ -205,6 +205,8 @@ export interface SettlementSuggestions {
   currency: string
   suggestions: SettlementSuggestion[]
   total_minor: number
+  strategy: 'optimized' | 'greedy'
+  greedy_transfer_count: number
 }
 
 export interface Settlement {

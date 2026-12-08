@@ -195,7 +195,33 @@ export function BalancesTab({ group }: { group: Group }) {
             <p className="text-sm text-slate-400">{t('balances.everyoneSettled')}</p>
           </Card>
         ) : (
-          <div className="space-y-2">
+          <>
+            <p className="text-xs text-slate-500">
+              {t(
+                suggestions.strategy === 'optimized'
+                  ? suggestions.suggestions.length === 1
+                    ? 'balances.plan.optimizedOne'
+                    : 'balances.plan.optimizedOther'
+                  : suggestions.suggestions.length === 1
+                    ? 'balances.plan.greedyOne'
+                    : 'balances.plan.greedyOther',
+                { count: suggestions.suggestions.length },
+              )}
+              {suggestions.strategy === 'optimized' &&
+              suggestions.greedy_transfer_count > suggestions.suggestions.length
+                ? ` ${t(
+                    suggestions.greedy_transfer_count - suggestions.suggestions.length === 1
+                      ? 'balances.plan.savedOne'
+                      : 'balances.plan.savedOther',
+                    {
+                      count:
+                        suggestions.greedy_transfer_count -
+                        suggestions.suggestions.length,
+                    },
+                  )}`
+                : ''}
+            </p>
+            <div className="space-y-2">
             {suggestions.suggestions.map((suggestion) => (
               <Card
                 key={`${suggestion.from_user_id}-${suggestion.to_user_id}-${suggestion.amount_minor}`}
@@ -220,7 +246,8 @@ export function BalancesTab({ group }: { group: Group }) {
                 )}
               </Card>
             ))}
-          </div>
+            </div>
+          </>
         )}
       </section>
 

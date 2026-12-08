@@ -2800,9 +2800,21 @@
             "title": "Currency",
             "type": "string"
           },
+          "greedy_transfer_count": {
+            "title": "Greedy Transfer Count",
+            "type": "integer"
+          },
           "group_id": {
             "format": "uuid",
             "title": "Group Id",
+            "type": "string"
+          },
+          "strategy": {
+            "enum": [
+              "optimized",
+              "greedy"
+            ],
+            "title": "Strategy",
             "type": "string"
           },
           "suggestions": {
@@ -2821,7 +2833,9 @@
           "group_id",
           "currency",
           "suggestions",
-          "total_minor"
+          "total_minor",
+          "strategy",
+          "greedy_transfer_count"
         ],
         "title": "SettlementSuggestions",
         "type": "object"

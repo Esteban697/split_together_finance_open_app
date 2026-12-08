@@ -1,4 +1,5 @@
 from datetime import date, datetime
+from typing import Literal
 from uuid import UUID
 
 from pydantic import BaseModel, Field, field_validator
@@ -31,6 +32,8 @@ class SettlementSuggestions(BaseModel):
     currency: str
     suggestions: list[SettlementSuggestion]
     total_minor: int
+    strategy: Literal["optimized", "greedy"]
+    greedy_transfer_count: int
 
 
 class SettlementCreate(BaseModel):

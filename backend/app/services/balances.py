@@ -3,7 +3,7 @@ from uuid import UUID
 from sqlalchemy import and_, func, select, union_all
 from sqlalchemy.orm import Session
 
-from app.domain.balances import Balance, simplify_balances
+from app.domain.balances import Balance, optimize_balances
 from app.models import (
     Expense,
     ExpensePayer,
@@ -123,7 +123,7 @@ def get_suggestions(
     balances = get_balances(session, group_id, user)
     names = {member.user_id: member.display_name for member in balances.members}
 
-    transfers = simplify_balances(
+    transfers = optimize_balances(
         [
             Balance(user_id=member.user_id, amount_minor=member.net_minor)
             for member in balances.members
@@ -137,7 +137,7 @@ def get_suggestions(
             to_display_name=names[transfer.to_user_id],
             amount_minor=transfer.amount_minor,
         )
-        for transfer in transfers
+        for transfer in transfers.transfers
     ]
 
     return SettlementSuggestions(
@@ -145,4 +145,6 @@ def get_suggestions(
         currency=balances.currency,
         suggestions=suggestions,
         total_minor=sum(item.amount_minor for item in suggestions),
+        strategy=transfers.strategy,
+        greedy_transfer_count=transfers.greedy_transfer_count,
     )

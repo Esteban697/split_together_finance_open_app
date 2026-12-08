@@ -93,7 +93,7 @@ def test_balances_after_equal_expense(
     assert statuses == {str(alice.id): "active", str(bob.id): "active"}
 
 
-def test_suggestions_use_greedy_deterministic_pairs(
+def test_suggestions_use_optimized_deterministic_plan(
     client: TestClient,
     make_user: Callable[..., ApiUser],
 ) -> None:
@@ -111,6 +111,8 @@ def test_suggestions_use_greedy_deterministic_pairs(
     data = get_suggestions(client, group_id, bob)
 
     assert data["total_minor"] == 5_000
+    assert data["strategy"] == "optimized"
+    assert data["greedy_transfer_count"] == 1
     assert len(data["suggestions"]) == 1
     suggestion = data["suggestions"][0]
     assert suggestion["from_user_id"] == str(bob.id)
