@@ -135,9 +135,11 @@ Terraform:
   or calculates amounts, counts, percentages or settlement values. Group budgets and optional
   start/end dates feed a deterministic forecast; the model must never calculate it.
   Expense suggestions are advisory: category rules, duplicate warnings and split presets work
-  without a model. The optional Ollama Cloud classifier is disabled by default
-  (`INTELLIGENCE_LLM_ENABLED=false`), never performs financial arithmetic, and must fall back
-  cleanly when unavailable.
+  without a model. Smart Alerts v1 is in-app only (no email/push/event platform) and derives
+  from existing group, budget, balance and activity data. AI observability logs only feature,
+  source, latency and fallback status; never descriptions, prompts, names or amounts. The
+  optional Ollama Cloud classifier is disabled by default (`INTELLIGENCE_LLM_ENABLED=false`),
+  never performs financial arithmetic, and must fall back cleanly when unavailable.
 - Deployment details and runbooks: `docs/deployment/`.
 
 ## Authentication and API conventions

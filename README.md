@@ -33,6 +33,9 @@ SplitTogether replaces the daily-use essentials of Splitwise for a small circle 
 - English and Latin American Spanish UI, with a header flag toggle and persisted preference
 - Optional group budgets and start/end dates, with deterministic budget progress and
   spending forecasts
+- In-app “Needs attention” alerts for budget overruns, expiring budget periods, inactive open
+  balances and new activity
+- Privacy-safe AI observability logs for source, latency and fallback rates
 - Expenses with equal, exact, percentage, weighted and itemized splits, live preview, categories, notes and soft delete
 - Reusable split presets per group, created from the expense form and managed in group
   settings

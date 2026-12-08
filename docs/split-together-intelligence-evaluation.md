@@ -1,9 +1,10 @@
 # SplitTogether Intelligence — evaluation and proposed roadmap
 
 Status: **Slice 1, Slice 2, Slice 3, Group Recap with AI narrative, Slice 4 (group budget,
-timeframe and deterministic forecast), budget-aware pulse and Smart Settlement implemented.**
-The optional Ollama Cloud path is enabled in production with validated fallbacks. This document
-records the original evaluation and the approved scope.
+timeframe and deterministic forecast), budget-aware pulse, Smart Settlement, Smart Alerts v1
+and privacy-safe AI observability implemented.** The optional Ollama Cloud path is enabled in
+production with validated fallbacks. This document records the original evaluation and the
+approved scope.
 
 ## 1. Executive recommendation
 

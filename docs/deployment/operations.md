@@ -29,6 +29,15 @@ gcloud logging read \
 Cloud Run request logs are captured automatically; no uptime-check service is provisioned
 because external uptime checks are a paid/monitored resource beyond the €0 target.
 
+AI runs emit a structured `intelligence_run` record with `feature`, `source` (`ai`/`rules`/
+`none`), `ai_enabled`, `ai_fallback`, latency and non-sensitive counts. Prompts, expense
+descriptions, names, amounts and group content are never logged. Query recent runs with:
+
+```bash
+gcloud logging read '"intelligence_run"' --project=split-together-app --freshness=1h --limit=50
+```
+
+
 ## Deploying
 
 1. Ensure CI on `main` is green.
