@@ -72,7 +72,7 @@ Frontend conventions:
 - Styling uses Tailwind theme tokens (`night`, `mint`) and the primitives in
   `src/components/ui.tsx`; keep layouts responsive down to 360px.
 - The PWA manifest and icons exist; offline caching/service worker is deferred.
-- Split presets have an API but no UI yet.
+- Split presets can be saved from the expense form and viewed/deleted in group Settings.
 
 ## Commands
 

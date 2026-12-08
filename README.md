@@ -32,7 +32,8 @@ SplitTogether replaces the daily-use essentials of Splitwise for a small circle 
 - Groups, members, invitations, roles and archived groups
 - English and Latin American Spanish UI, with a header flag toggle and persisted preference
 - Expenses with equal, exact, percentage, weighted and itemized splits, live preview, categories, notes and soft delete
-- Reusable split presets per group
+- Reusable split presets per group, created from the expense form and managed in group
+  settings
 - Deterministic group intelligence: pulse and factual insights on each group page
 - Expense suggestions: category rules, duplicate warnings and group split presets; optional
   Ollama Cloud category classification behind a feature flag
