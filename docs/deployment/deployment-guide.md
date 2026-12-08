@@ -291,6 +291,11 @@ gcloud run services update splittogether-api \
 provider falls back to category rules and never blocks expense entry. Set
 `INTELLIGENCE_LLM_ENABLED=false` to return to deterministic-only behavior.
 
+`AI_DAILY_CALL_LIMIT` defaults to 100 paid model calls per user per feature per UTC
+day. The quota is stored in PostgreSQL (`ai_usage_daily`) so it is shared by every
+Cloud Run instance. When it is exhausted, expense suggestions fall back to keyword
+rules and the recap omits the AI narrative; deterministic features continue to work.
+
 ## 10. Local development after cloning
 
 ```bash

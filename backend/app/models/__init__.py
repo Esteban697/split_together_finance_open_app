@@ -1,3 +1,4 @@
+from app.models.ai_usage import AIUsageDaily
 from app.models.draft import ExpenseDraft
 from app.models.expense import Expense, ExpensePayer, ExpenseShare
 from app.models.group import Group, GroupMember
@@ -8,6 +9,7 @@ from app.models.telegram import TelegramLink, TelegramLinkToken
 from app.models.user import User
 
 __all__ = [
+    "AIUsageDaily",
     "Expense",
     "ExpenseDraft",
     "ExpensePayer",

@@ -59,6 +59,9 @@ class Settings(BaseSettings):
     ollama_model: str | None = None
     ollama_api_key: SecretStr | None = None
     ollama_timeout_seconds: float = Field(default=3.0, ge=0.5, le=15)
+    # Per-user, per-feature daily ceiling for paid model calls. Deterministic
+    # suggestions and recaps are not limited.
+    ai_daily_call_limit: int = Field(default=100, ge=1, le=10_000)
 
     @model_validator(mode="after")
     def validate_settings(self) -> Self:

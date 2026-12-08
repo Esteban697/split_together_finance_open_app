@@ -248,6 +248,30 @@ def test_non_member_cannot_request_suggestions(
     assert response.json()["error"]["code"] == "GROUP_NOT_FOUND"
 
 
+def test_ai_quota_falls_back_to_rules(
+    client: TestClient,
+    make_user: Callable[..., ApiUser],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    alice = make_user("Alex")
+    group_id = create_group(client, alice)
+    settings = llm_settings()
+    monkeypatch.setattr("app.services.expense_intelligence.get_settings", lambda: settings)
+    monkeypatch.setattr(
+        "app.services.expense_intelligence.try_consume_ai_call",
+        lambda *args, **kwargs: False,
+    )
+    monkeypatch.setattr(
+        "app.services.expense_intelligence.OllamaCategorySuggester.suggest",
+        lambda self, description: pytest.fail("unexpected model call"),
+    )
+
+    data = suggestions(client, group_id, alice, description="Flight to Madrid")
+
+    assert data["source"] == "rules"
+    assert data["category"] == "travel"
+
+
 def test_ai_suggestion_is_validated_and_used(
     client: TestClient,
     make_user: Callable[..., ApiUser],

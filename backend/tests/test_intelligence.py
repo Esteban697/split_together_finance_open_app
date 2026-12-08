@@ -432,6 +432,49 @@ def test_recap_can_add_a_qualitative_ai_narrative(
     assert "Alex" not in captured_facts.values()
 
 
+def test_recap_skips_ai_when_quota_is_exhausted(
+    client: TestClient,
+    make_user: Callable[..., ApiUser],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    alice = make_user("Alex")
+    group_id = create_group(client, alice)
+    create_expense(
+        client,
+        group_id,
+        alice,
+        amount_minor=1000,
+        participants=[alice],
+        payer=alice,
+        category="food_drink",
+        description="Dinner",
+        expense_date=date.today(),
+    )
+    settings = Settings(
+        app_env="test",
+        auth_mode="dev",
+        auth_jwt_secret=SecretStr("test-secret"),
+        intelligence_llm_enabled=True,
+        ollama_model="test-model",
+        ollama_api_key=SecretStr("test-key"),
+        _env_file=None,
+    )
+    monkeypatch.setattr("app.services.recap.get_settings", lambda: settings)
+    monkeypatch.setattr(
+        "app.services.recap.try_consume_ai_call",
+        lambda *args, **kwargs: False,
+    )
+    monkeypatch.setattr(
+        "app.services.recap.OllamaRecapSuggester.suggest",
+        lambda self, facts, language: pytest.fail("unexpected model call"),
+    )
+
+    data = get_recap(client, group_id, alice)
+
+    assert data["narrative"] is None
+    assert data["narrative_source"] is None
+
+
 def test_empty_group_recap_is_explicit(
     client: TestClient,
     make_user: Callable[..., ApiUser],

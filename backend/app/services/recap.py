@@ -20,6 +20,7 @@ from app.schemas.recap import (
     RecapCategory,
     RecapContributor,
 )
+from app.services.ai_quota import try_consume_ai_call
 from app.services.groups import require_membership
 from app.services.intelligence import get_group_intelligence
 from app.services.ollama import OllamaRecapSuggester
@@ -149,21 +150,28 @@ def get_group_recap(
     forecast = GroupForecastRead(**asdict(forecast_result)) if forecast_result is not None else None
 
     narrative = None
+    ai_quota_limited = False
     if intelligence.pulse.expense_count > 0 and settings.intelligence_llm_enabled:
-        facts = {
-            "state": STATE_LABELS[language][intelligence.pulse.state],
-            "top_category": (
-                CATEGORY_LABELS[language].get(top_category.category, top_category.category)
-                if top_category is not None
-                else None
-            ),
-            "settled": intelligence.pulse.settled,
-        }
-        if intelligence.pulse.state == "archived":
-            facts["archived"] = True
-        if forecast is not None:
-            facts["budget_status"] = FORECAST_LABELS[language][forecast.status]
-        narrative = OllamaRecapSuggester(settings).suggest(facts, language)
+        if try_consume_ai_call(session, user, "group_recap"):
+            facts = {
+                "state": STATE_LABELS[language][intelligence.pulse.state],
+                "top_category": (
+                    CATEGORY_LABELS[language].get(
+                        top_category.category,
+                        top_category.category,
+                    )
+                    if top_category is not None
+                    else None
+                ),
+                "settled": intelligence.pulse.settled,
+            }
+            if intelligence.pulse.state == "archived":
+                facts["archived"] = True
+            if forecast is not None:
+                facts["budget_status"] = FORECAST_LABELS[language][forecast.status]
+            narrative = OllamaRecapSuggester(settings).suggest(facts, language)
+        else:
+            ai_quota_limited = True
 
     result = GroupRecapRead(
         group_id=group_id,
@@ -193,6 +201,7 @@ def get_group_recap(
                     and narrative is None
                     and intelligence.pulse.expense_count > 0
                 ),
+                "ai_quota_limited": ai_quota_limited,
                 "expense_count": result.expense_count,
                 "has_budget": result.forecast is not None,
                 "budget_status": (result.forecast.status if result.forecast is not None else None),

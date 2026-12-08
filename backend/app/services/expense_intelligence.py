@@ -25,6 +25,7 @@ from app.schemas.expense_intelligence import (
     ExpenseSuggestionRequest,
     ExpenseSuggestionsRead,
 )
+from app.services.ai_quota import try_consume_ai_call
 from app.services.groups import require_membership
 from app.services.ollama import CategorySuggestion, OllamaCategorySuggester
 from app.services.presets import list_presets
@@ -187,17 +188,21 @@ def get_expense_suggestions(
     settings = get_settings()
     suggestion: CategorySuggestion | None = None
     source: Literal["ai", "rules"] | None = None
+    ai_quota_limited = False
 
     if settings.intelligence_llm_enabled:
-        suggestion = OllamaCategorySuggester(settings).suggest(data.description)
-        if (
-            suggestion is not None
-            and suggestion.category in EXPENSE_CATEGORIES
-            and suggestion.confidence >= 0.5
-        ):
-            source = "ai"
+        if try_consume_ai_call(session, user, "expense_suggestion"):
+            suggestion = OllamaCategorySuggester(settings).suggest(data.description)
+            if (
+                suggestion is not None
+                and suggestion.category in EXPENSE_CATEGORIES
+                and suggestion.confidence >= 0.5
+            ):
+                source = "ai"
+            else:
+                suggestion = None
         else:
-            suggestion = None
+            ai_quota_limited = True
     if suggestion is None:
         suggestion = rule_category(data.description)
         if suggestion is not None:
@@ -227,6 +232,7 @@ def get_expense_suggestions(
                 "source": source or "none",
                 "ai_enabled": settings.intelligence_llm_enabled,
                 "ai_fallback": (settings.intelligence_llm_enabled and source != "ai"),
+                "ai_quota_limited": ai_quota_limited,
                 "category_suggested": suggestion is not None,
                 "duplicate_count": len(duplicates),
                 "preset_count": len(presets),
