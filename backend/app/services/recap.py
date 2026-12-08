@@ -113,7 +113,6 @@ def get_group_recap(
         settings = get_settings()
         if settings.intelligence_llm_enabled:
             facts = {
-                "archived": intelligence.pulse.state == "archived",
                 "state": STATE_LABELS[language][intelligence.pulse.state],
                 "top_category": (
                     CATEGORY_LABELS[language].get(top_category.category, top_category.category)
@@ -125,6 +124,8 @@ def get_group_recap(
                 ),
                 "settled": intelligence.pulse.settled,
             }
+            if intelligence.pulse.state == "archived":
+                facts["archived"] = True
             narrative = OllamaRecapSuggester(settings).suggest(facts, language)
 
     return GroupRecapRead(
