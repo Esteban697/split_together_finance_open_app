@@ -171,9 +171,10 @@ Terraform:
   specification's literal settlement signs invert them and would double-count debt. Net
   balances must sum to zero; removed members with a non-zero balance stay visible and can be
   settled.
-- Settlement suggestions live in `app/domain/balances.py`: deterministic greedy pairing,
-  largest debt/credit first, UUID tie-break. Suggestions are advisory and never persist
-  anything.
+- Settlement suggestions live in `app/domain/balances.py`: exact zero-sum partitioning for up
+  to ten non-zero participants (minimum transfer count), with deterministic greedy fallback
+  for larger groups. UUID tie-break; suggestions are advisory and never persist anything.
+  Balances always sum to zero.
 - Recorded settlements must involve historical group members (active or removed), be
   positive, and not exceed the payer's outstanding debt or the recipient's outstanding
   credit. Overpayment override is not implemented.

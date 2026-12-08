@@ -40,7 +40,8 @@ SplitTogether replaces the daily-use essentials of Splitwise for a small circle 
   include an AI-written qualitative summary that never computes financial values
 - Expense suggestions: category rules, duplicate warnings and group split presets; optional
   Ollama Cloud category classification behind a feature flag
-- Deterministic balances, greedy settlement suggestions and settlement history
+- Deterministic balances with optimized settlement plans for small groups, plus settlement
+  history
 - Service-authenticated Telegram agent API: linked context, validated expense drafts, one-time confirm/cancel and account linking
 - A stable JSON API shared by the web app and an optional Telegram assistant
 - Self-hosted and free-tier deployable: containerised API, static PWA, managed Postgres
