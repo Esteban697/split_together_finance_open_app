@@ -5,31 +5,36 @@ import { useI18n } from '../i18n'
 import { api } from '../lib/api'
 import { categoryLabel, formatDate, formatMoney } from '../lib/format'
 import type { GroupRecap } from '../lib/types'
-import { Card } from './ui'
+import { Card, Spinner } from './ui'
 
 export function GroupRecapCard({ groupId }: { groupId: string }) {
   const { token } = useAuth()
   const { language, locale, t } = useI18n()
   const [data, setData] = useState<GroupRecap | null>(null)
+  const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     let active = true
     if (!token) {
       setData(null)
+      setLoading(false)
       return () => {
         active = false
       }
     }
     setData(null)
+    setLoading(true)
     api.getGroupRecap(token, groupId, language).then(
       (result) => {
         if (active) {
           setData(result)
+          setLoading(false)
         }
       },
       () => {
         if (active) {
           setData(null)
+          setLoading(false)
         }
       },
     )
@@ -37,6 +42,29 @@ export function GroupRecapCard({ groupId }: { groupId: string }) {
       active = false
     }
   }, [token, groupId, language])
+
+  if (loading) {
+    return (
+      <Card
+        className="min-h-[10rem] space-y-3 border-white/10 bg-white/[0.03]"
+        aria-busy="true"
+        aria-live="polite"
+      >
+        <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-400">
+          {t('recap.title')}
+        </h2>
+        <div className="flex items-center gap-2 text-sm text-slate-400">
+          <Spinner className="size-4 text-mint-300" />
+          {t('recap.loading')}
+        </div>
+        <div className="space-y-2" aria-hidden="true">
+          <div className="h-3 w-2/3 animate-pulse rounded bg-white/10" />
+          <div className="h-3 w-1/2 animate-pulse rounded bg-white/10" />
+          <div className="h-3 w-3/4 animate-pulse rounded bg-white/10" />
+        </div>
+      </Card>
+    )
+  }
 
   if (!data) {
     return null
@@ -46,7 +74,7 @@ export function GroupRecapCard({ groupId }: { groupId: string }) {
 
   if (data.expense_count === 0) {
     return (
-      <Card className="space-y-2">
+      <Card className="min-h-[10rem] space-y-2">
         <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-400">
           {title}
         </h2>
@@ -120,7 +148,7 @@ export function GroupRecapCard({ groupId }: { groupId: string }) {
   })()
 
   return (
-    <Card className="space-y-2 border-white/10 bg-white/[0.03]">
+    <Card className="min-h-[10rem] space-y-2 border-white/10 bg-white/[0.03]">
       <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-400">
         {title}
       </h2>

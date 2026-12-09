@@ -106,6 +106,8 @@ export function ExpenseFormPage() {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [suggestions, setSuggestions] = useState<ExpenseSuggestions | null>(null)
+  const [suggestionsLoading, setSuggestionsLoading] = useState(false)
+  const [suggestionsUnavailable, setSuggestionsUnavailable] = useState(false)
   const [presetName, setPresetName] = useState('')
   const [presetSaving, setPresetSaving] = useState(false)
   const [presetError, setPresetError] = useState<string | null>(null)
@@ -237,9 +239,13 @@ export function ExpenseFormPage() {
     const trimmedDescription = description.trim()
     if (!token || !groupId || trimmedDescription.length < 3) {
       setSuggestions(null)
+      setSuggestionsLoading(false)
+      setSuggestionsUnavailable(false)
       return
     }
     let active = true
+    setSuggestionsLoading(true)
+    setSuggestionsUnavailable(false)
     const timer = window.setTimeout(() => {
       api
         .getExpenseSuggestions(token, groupId, {
@@ -252,11 +258,15 @@ export function ExpenseFormPage() {
           (result) => {
             if (active) {
               setSuggestions(result)
+              setSuggestionsLoading(false)
+              setSuggestionsUnavailable(false)
             }
           },
           () => {
             if (active) {
               setSuggestions(null)
+              setSuggestionsLoading(false)
+              setSuggestionsUnavailable(true)
             }
           },
         )
@@ -689,71 +699,103 @@ export function ExpenseFormPage() {
           </Field>
         </Card>
 
-        {hasSuggestions && suggestions ? (
-          <Card className="space-y-3 border-mint-400/15 bg-mint-400/[0.03]">
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-400">
-              {t('expenseSuggestions.title')}
-            </h2>
+        {description.trim().length >= 3 &&
+        (suggestionsLoading || suggestions || suggestionsUnavailable) ? (
+          <Card
+            className="min-h-[9.5rem] space-y-3 border-mint-400/15 bg-mint-400/[0.03]"
+            aria-busy={suggestionsLoading}
+            aria-live="polite"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-400">
+                {t('expenseSuggestions.title')}
+              </h2>
+              {suggestionsLoading ? (
+                <Spinner className="size-4 text-mint-300" />
+              ) : null}
+            </div>
 
-            {suggestedCategory ? (
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/[0.03] p-3">
-                <p className="text-sm text-slate-300">
-                  {t('expenseSuggestions.category', {
-                    category: categoryLabel(suggestedCategory, t),
-                  })}
+            {suggestionsLoading ? (
+              <div className="space-y-3">
+                <p className="text-sm text-slate-400">
+                  {t('expenseSuggestions.loading')}
                 </p>
-                <Button
-                  variant="secondary"
-                  className="px-3 py-1.5 text-xs"
-                  onClick={() => setCategory(suggestedCategory)}
-                >
-                  {t('expenseSuggestions.use')}
-                </Button>
-              </div>
-            ) : null}
-
-            {suggestions.duplicates.length > 0 ? (
-              <div className="rounded-xl border border-amber-400/20 bg-amber-400/[0.06] p-3">
-                <p className="text-sm font-medium text-amber-100">
-                  {t('expenseSuggestions.duplicates')}
-                </p>
-                <ul className="mt-1 space-y-1 text-xs text-amber-100/80">
-                  {suggestions.duplicates.map((duplicate) => (
-                    <li key={duplicate.id}>
-                      {t('expenseSuggestions.duplicate', {
-                        description: duplicate.description,
-                        amount: formatMoney(
-                          duplicate.amount_minor,
-                          duplicate.currency,
-                          locale,
-                        ),
-                        date: formatDate(duplicate.expense_date, locale),
-                      })}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ) : null}
-
-            {suggestions.presets.length > 0 ? (
-              <div className="space-y-2">
-                <p className="text-sm text-slate-300">
-                  {t('expenseSuggestions.presets')}
-                </p>
-                <div className="flex flex-wrap gap-2">
-                  {suggestions.presets.map((preset) => (
-                    <Button
-                      key={preset.id}
-                      variant="secondary"
-                      className="px-3 py-1.5 text-xs"
-                      onClick={() => applyPreset(preset)}
-                    >
-                      {preset.name}
-                    </Button>
-                  ))}
+                <div className="space-y-2" aria-hidden="true">
+                  <div className="h-10 animate-pulse rounded-xl bg-white/5" />
+                  <div className="h-10 w-2/3 animate-pulse rounded-xl bg-white/5" />
                 </div>
               </div>
-            ) : null}
+            ) : hasSuggestions && suggestions ? (
+              <>
+                {suggestedCategory ? (
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/[0.03] p-3">
+                    <p className="text-sm text-slate-300">
+                      {t('expenseSuggestions.category', {
+                        category: categoryLabel(suggestedCategory, t),
+                      })}
+                    </p>
+                    <Button
+                      variant="secondary"
+                      className="px-3 py-1.5 text-xs"
+                      onClick={() => setCategory(suggestedCategory)}
+                    >
+                      {t('expenseSuggestions.use')}
+                    </Button>
+                  </div>
+                ) : null}
+
+                {suggestions.duplicates.length > 0 ? (
+                  <div className="rounded-xl border border-amber-400/20 bg-amber-400/[0.06] p-3">
+                    <p className="text-sm font-medium text-amber-100">
+                      {t('expenseSuggestions.duplicates')}
+                    </p>
+                    <ul className="mt-1 space-y-1 text-xs text-amber-100/80">
+                      {suggestions.duplicates.map((duplicate) => (
+                        <li key={duplicate.id}>
+                          {t('expenseSuggestions.duplicate', {
+                            description: duplicate.description,
+                            amount: formatMoney(
+                              duplicate.amount_minor,
+                              duplicate.currency,
+                              locale,
+                            ),
+                            date: formatDate(duplicate.expense_date, locale),
+                          })}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : null}
+
+                {suggestions.presets.length > 0 ? (
+                  <div className="space-y-2">
+                    <p className="text-sm text-slate-300">
+                      {t('expenseSuggestions.presets')}
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      {suggestions.presets.map((preset) => (
+                        <Button
+                          key={preset.id}
+                          variant="secondary"
+                          className="px-3 py-1.5 text-xs"
+                          onClick={() => applyPreset(preset)}
+                        >
+                          {preset.name}
+                        </Button>
+                      ))}
+                    </div>
+                  </div>
+                ) : null}
+              </>
+            ) : (
+              <p className="text-sm text-slate-400">
+                {t(
+                  suggestionsUnavailable
+                    ? 'expenseSuggestions.unavailable'
+                    : 'expenseSuggestions.empty',
+                )}
+              </p>
+            )}
           </Card>
         ) : null}
 

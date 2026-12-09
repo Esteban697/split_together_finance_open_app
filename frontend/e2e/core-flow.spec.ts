@@ -31,6 +31,9 @@ test.describe('mobile core flow', () => {
     await page.getByRole('heading', { name: 'New expense', exact: true }).waitFor()
     await page.getByLabel('Description').fill(expenseDescription)
     await page.getByLabel('Amount (EUR)', { exact: true }).fill('12.50')
+    await expect(page.getByText('Analyzing this expense…')).toBeVisible()
+    await expect(page.getByText('Analyzing this expense…')).toBeHidden()
+    await expect(page.getByRole('heading', { name: 'Suggestions' })).toBeVisible()
     await page.getByRole('button', { name: 'Create expense', exact: true }).click()
     await page.waitForURL(/\/groups\/[^?]+\?tab=expenses/)
     await page

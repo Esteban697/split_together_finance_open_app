@@ -117,6 +117,7 @@ export const en = {
   'intelligence.budgetStatus.completed': 'Completed',
 
   'recap.title': 'Group recap',
+  'recap.loading': 'Building the recap…',
   'recap.finalTitle': 'Final group recap',
   'recap.aiSummary': 'AI summary',
   'recap.empty': 'No expenses yet. Add one and this recap will update automatically.',
@@ -227,6 +228,10 @@ export const en = {
   'expenses.form.create': 'Create expense',
 
   'expenseSuggestions.title': 'Suggestions',
+  'expenseSuggestions.loading': 'Analyzing this expense…',
+  'expenseSuggestions.empty': 'No smart suggestions for this expense yet.',
+  'expenseSuggestions.unavailable':
+    'Smart suggestions are unavailable right now. You can keep entering the expense.',
   'expenseSuggestions.category': 'Suggested category: {category}',
   'expenseSuggestions.use': 'Use',
   'expenseSuggestions.duplicates': 'Possible duplicates',
@@ -558,6 +563,7 @@ export const es: Record<TranslationKey, string> = {
   'intelligence.budgetStatus.completed': 'Finalizado',
 
   'recap.title': 'Resumen del grupo',
+  'recap.loading': 'Preparando el resumen…',
   'recap.finalTitle': 'Resumen final del grupo',
   'recap.aiSummary': 'Resumen con IA',
   'recap.empty':
@@ -674,6 +680,10 @@ export const es: Record<TranslationKey, string> = {
   'expenses.form.create': 'Crear gasto',
 
   'expenseSuggestions.title': 'Sugerencias',
+  'expenseSuggestions.loading': 'Analizando este gasto…',
+  'expenseSuggestions.empty': 'Aún no hay sugerencias inteligentes para este gasto.',
+  'expenseSuggestions.unavailable':
+    'Las sugerencias inteligentes no están disponibles ahora. Puedes seguir ingresando el gasto.',
   'expenseSuggestions.category': 'Categoría sugerida: {category}',
   'expenseSuggestions.use': 'Usar',
   'expenseSuggestions.duplicates': 'Posibles duplicados',
