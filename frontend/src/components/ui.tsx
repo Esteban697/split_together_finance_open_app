@@ -75,7 +75,7 @@ export function Field({
   children: ReactNode
 }) {
   return (
-    <label className="block space-y-1.5">
+    <label className="block w-full min-w-0 space-y-1.5">
       <span className="block text-xs font-semibold uppercase tracking-wide text-slate-400">
         {label}
       </span>

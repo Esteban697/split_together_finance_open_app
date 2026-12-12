@@ -138,7 +138,7 @@ jobs:
 
       - name: Install Chromium for Playwright
         working-directory: frontend
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install --with-deps chromium webkit
 
       - name: Start the Compose stack
         run: docker compose up -d --build
