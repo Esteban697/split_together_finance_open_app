@@ -32,6 +32,28 @@ input[type='date'].date-input {
   min-width: 0 !important;
 }
 
-input[type='date'].date-input::-webkit-date-and-time-value {
-  text-align: left;
+/*
+ * iOS WebKit treats date inputs as a menulist button and imposes its own
+ * content-box sizing and minimum width. Turning off the native appearance
+ * makes it honor the width constraints above; tapping still opens the native
+ * picker. The @supports guard keeps the normal native control on desktop.
+ */
+@supports (-webkit-touch-callout: none) {
+  input[type='date'].date-input {
+    -webkit-appearance: none;
+    appearance: none;
+  }
+
+  input[type='date'].date-input::-webkit-date-and-time-value {
+    min-height: 1lh;
+    margin: 0;
+    text-align: left;
+  }
+
+  input[type='date'].date-input::-webkit-datetime-edit,
+  input[type='date'].date-input::-webkit-datetime-edit-fields-wrapper,
+  input[type='date'].date-input::-webkit-calendar-picker-indicator {
+    margin: 0;
+    padding: 0;
+  }
 }
