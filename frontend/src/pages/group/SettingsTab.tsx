@@ -201,9 +201,10 @@ export function SettingsTab({
             />
           </Field>
 
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid min-w-0 gap-4 sm:grid-cols-2">
             <Field label={t('settings.startDate')}>
               <Input
+                className="min-w-0"
                 type="date"
                 value={startDate}
                 onChange={(event) => setStartDate(event.target.value)}
@@ -211,6 +212,7 @@ export function SettingsTab({
             </Field>
             <Field label={t('settings.endDate')}>
               <Input
+                className="min-w-0"
                 type="date"
                 value={endDate}
                 onChange={(event) => setEndDate(event.target.value)}
@@ -234,7 +236,11 @@ export function SettingsTab({
 
       <SplitPresetsCard group={group} />
 
-      {!group.archived_at ? <InvitePeopleCard group={group} /> : null}
+      {!group.archived_at ? (
+        <div id="invite-people" className="scroll-mt-24">
+          <InvitePeopleCard group={group} />
+        </div>
+      ) : null}
 
       {!group.archived_at ? (
         <Card className="space-y-3 border-rose-400/20">

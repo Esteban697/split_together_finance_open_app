@@ -82,7 +82,26 @@ test.describe('mobile core flow', () => {
     await page.getByRole('button', { name: 'Create group', exact: true }).click()
     await page.getByRole('heading', { name: groupName, exact: true }).waitFor()
 
-    await page.getByRole('tab', { name: 'Settings' }).click()
+    await page.getByRole('tab', { name: 'Members' }).click()
+    await page.getByRole('button', { name: 'Invite more people' }).click()
+    await page.waitForURL(/tab=settings#invite-people/)
+    await page.getByLabel('Name or email').waitFor()
+
+    const viewport = await page.evaluate(() => ({
+      innerWidth: window.innerWidth,
+      scrollWidth: document.documentElement.scrollWidth,
+    }))
+    expect(viewport.scrollWidth).toBeLessThanOrEqual(viewport.innerWidth + 1)
+
+    await page.setViewportSize({ width: 360, height: 800 })
+    const narrowViewport = await page.evaluate(() => ({
+      innerWidth: window.innerWidth,
+      scrollWidth: document.documentElement.scrollWidth,
+    }))
+    expect(narrowViewport.scrollWidth).toBeLessThanOrEqual(
+      narrowViewport.innerWidth + 1,
+    )
+
     await page.getByLabel('Name or email').fill(bobName)
     await page.getByText(bobName, { exact: true }).first().waitFor()
     await page.getByRole('button', { name: 'Invite', exact: true }).first().click()

@@ -337,6 +337,7 @@ export const en = {
   'members.removeConfirm':
     'Remove {name} from {group}? Their history and balances are kept.',
   'members.joined': 'Joined {date}',
+  'members.inviteMore': 'Invite more people',
   'members.removeAria': 'Remove {name}',
   'members.footer':
     'Removed members keep their historical expenses and balances. Use Settings to create an invite link for someone new.',
@@ -813,6 +814,7 @@ export const es: Record<TranslationKey, string> = {
   'members.removeConfirm':
     '¿Quitar a {name} de {group}? Se conservan su historial y sus saldos.',
   'members.joined': 'Se unió el {date}',
+  'members.inviteMore': 'Invitar más personas',
   'members.removeAria': 'Quitar a {name}',
   'members.footer':
     'Los miembros eliminados conservan sus gastos y saldos históricos. Usa Ajustes para crear un enlace de invitación para alguien nuevo.',

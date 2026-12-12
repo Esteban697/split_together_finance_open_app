@@ -6,16 +6,18 @@ import { api, errorMessage } from '../../lib/api'
 import { formatDate } from '../../lib/format'
 import type { Group, Member } from '../../lib/types'
 import { Alert, Badge, Button, Spinner } from '../../components/ui'
-import { TrashIcon } from '../../components/icons'
+import { PlusIcon, TrashIcon } from '../../components/icons'
 
 export function MembersTab({
   group,
   members,
   onChanged,
+  onInvite,
 }: {
   group: Group
   members: Member[]
   onChanged: () => void
+  onInvite: () => void
 }) {
   const { token, me } = useAuth()
   const { locale, t } = useI18n()
@@ -50,6 +52,15 @@ export function MembersTab({
   return (
     <div className="space-y-3">
       {error ? <Alert>{error}</Alert> : null}
+
+      {group.my_role === 'admin' && group.archived_at === null ? (
+        <div className="flex justify-end">
+          <Button variant="secondary" onClick={onInvite}>
+            <PlusIcon className="size-4" />
+            {t('members.inviteMore')}
+          </Button>
+        </div>
+      ) : null}
 
       <div className="space-y-2">
         {members.map((member) => (

@@ -1,4 +1,5 @@
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { useEffect } from 'react'
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 
 import { useAuth } from '../auth/context'
 import { useI18n } from '../i18n'
@@ -37,6 +38,7 @@ export function GroupPage() {
   const { me, token } = useAuth()
   const { locale, t } = useI18n()
   const navigate = useNavigate()
+  const location = useLocation()
   const [searchParams, setSearchParams] = useSearchParams()
 
   const result = useAsync<GroupData>(async () => {
@@ -57,6 +59,18 @@ export function GroupPage() {
     requestedTab && TABS.some((tab) => tab.id === requestedTab)
       ? requestedTab
       : 'expenses'
+
+  useEffect(() => {
+    if (activeTab !== 'settings' || location.hash !== '#invite-people') {
+      return
+    }
+    const frame = window.requestAnimationFrame(() => {
+      document
+        .getElementById('invite-people')
+        ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    })
+    return () => window.cancelAnimationFrame(frame)
+  }, [activeTab, location.hash])
 
   if (result.loading && !result.data) {
     return <PageSpinner />
@@ -175,6 +189,9 @@ export function GroupPage() {
           group={group}
           members={members}
           onChanged={result.reload}
+          onInvite={() =>
+            navigate(`/groups/${group.id}?tab=settings#invite-people`)
+          }
         />
       ) : null}
       {activeTab === 'settings' ? (
