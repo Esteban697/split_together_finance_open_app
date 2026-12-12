@@ -201,10 +201,10 @@ export function SettingsTab({
             />
           </Field>
 
-          <div className="grid min-w-0 gap-4 sm:grid-cols-2">
+          <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
             <Field label={t('settings.startDate')}>
               <Input
-                className="min-w-0"
+                className="date-input"
                 type="date"
                 value={startDate}
                 onChange={(event) => setStartDate(event.target.value)}
@@ -212,7 +212,7 @@ export function SettingsTab({
             </Field>
             <Field label={t('settings.endDate')}>
               <Input
-                className="min-w-0"
+                className="date-input"
                 type="date"
                 value={endDate}
                 onChange={(event) => setEndDate(event.target.value)}

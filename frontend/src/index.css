@@ -18,3 +18,20 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
+
+/*
+ * iOS Safari gives date inputs an intrinsic width that can exceed the
+ * surrounding card. Keep the native picker but force the control to fit its
+ * track instead of growing past the right edge.
+ */
+input[type='date'].date-input {
+  display: block;
+  box-sizing: border-box;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+}
+
+input[type='date'].date-input::-webkit-date-and-time-value {
+  text-align: left;
+}
