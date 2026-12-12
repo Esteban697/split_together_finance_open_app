@@ -115,6 +115,8 @@ def accept_invitation(session: Session, user: User, token: str) -> InvitationAcc
         )
         session.add(membership)
     else:
+        # A removed admin must not regain admin rights through a new invite.
+        membership.role = "member"
         membership.status = "active"
         membership.joined_at = now
         membership.left_at = None

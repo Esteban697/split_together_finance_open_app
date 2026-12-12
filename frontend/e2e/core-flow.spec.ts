@@ -49,4 +49,50 @@ test.describe('mobile core flow', () => {
     expect(viewport.scrollWidth).toBeLessThanOrEqual(viewport.innerWidth + 1)
     expect(consoleErrors).toEqual([])
   })
+
+  test('invite a found user and accept on their device', async ({ browser, page }) => {
+    const devTokenB = process.env.E2E_DEV_TOKEN_B
+    test.skip(!devTokenB, 'E2E_DEV_TOKEN_B is required')
+    const bobName = process.env.E2E_BOB_NAME ?? 'E2E Bob'
+
+    const baseURL = process.env.E2E_BASE_URL ?? 'http://localhost:8080'
+
+    async function signIn(target: typeof page, token: string) {
+      await target.goto('/')
+      await target.getByLabel('Development token').fill(token)
+      await target.getByRole('button', { name: 'Sign in', exact: true }).click()
+      await target
+        .getByRole('heading', { name: 'Your shared expenses' })
+        .waitFor()
+    }
+
+    const bobPage = await browser.newPage({
+      baseURL,
+      viewport: { width: 402, height: 874 },
+      isMobile: true,
+      hasTouch: true,
+    })
+
+    await signIn(bobPage, devTokenB ?? '')
+    await signIn(page, devToken ?? '')
+
+    const groupName = `E2E Invite ${Date.now()}`
+    await page.getByRole('button', { name: 'New group', exact: true }).click()
+    await page.getByLabel('Group name').fill(groupName)
+    await page.getByRole('button', { name: 'Create group', exact: true }).click()
+    await page.getByRole('heading', { name: groupName, exact: true }).waitFor()
+
+    await page.getByRole('tab', { name: 'Settings' }).click()
+    await page.getByLabel('Name or email').fill(bobName)
+    await page.getByText(bobName, { exact: true }).first().waitFor()
+    await page.getByRole('button', { name: 'Invite', exact: true }).first().click()
+    await page.getByText(`Invitation sent to ${bobName}.`).waitFor()
+
+    await bobPage.reload()
+    await bobPage.getByRole('heading', { name: 'Group invitations' }).waitFor()
+    await bobPage.getByText(groupName, { exact: true }).waitFor()
+    await bobPage.getByRole('button', { name: 'Accept', exact: true }).click()
+    await bobPage.waitForURL(/\/groups\/[^?]+/)
+    await bobPage.getByRole('heading', { name: groupName, exact: true }).waitFor()
+  })
 })

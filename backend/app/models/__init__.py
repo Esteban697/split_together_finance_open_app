@@ -2,6 +2,7 @@ from app.models.ai_usage import AIUsageDaily
 from app.models.draft import ExpenseDraft
 from app.models.expense import Expense, ExpensePayer, ExpenseShare
 from app.models.group import Group, GroupMember
+from app.models.group_invitation import GroupInvitation
 from app.models.invitation import Invitation
 from app.models.preset import SplitPreset
 from app.models.rate_limit import RateLimitMinute
@@ -17,6 +18,7 @@ __all__ = [
     "ExpensePayer",
     "ExpenseShare",
     "Group",
+    "GroupInvitation",
     "GroupMember",
     "Invitation",
     "RateLimitMinute",

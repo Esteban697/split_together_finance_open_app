@@ -160,7 +160,12 @@ jobs:
         run: |
           TOKEN="$(docker compose exec -T api python -m scripts.mint_dev_token \
             --name 'E2E Alex' --email e2e@example.com)"
+          BOB_NAME="E2E Bob $GITHUB_RUN_ID"
+          TOKEN_B="$(docker compose exec -T api python -m scripts.mint_dev_token \
+            --name "$BOB_NAME" --email "e2e-bob-$GITHUB_RUN_ID@example.com")"
           echo "E2E_DEV_TOKEN=$TOKEN" >> "$GITHUB_ENV"
+          echo "E2E_DEV_TOKEN_B=$TOKEN_B" >> "$GITHUB_ENV"
+          echo "E2E_BOB_NAME=$BOB_NAME" >> "$GITHUB_ENV"
 
       - name: Run Playwright flow
         working-directory: frontend

@@ -11,14 +11,18 @@ import type {
   GroupBalances,
   GroupCreate,
   GroupIntelligence,
+  GroupInvitation,
+  GroupInvitationStatus,
   GroupRecap,
   GroupUpdate,
   InvitationAccepted,
   InvitationCreated,
   InvitationRevoked,
+  InviteCandidate,
   Me,
   MeUpdate,
   Member,
+  MyInvitation,
   Settlement,
   SettlementCreate,
   SettlementPage,
@@ -181,6 +185,43 @@ export const api = {
       token,
       method: 'POST',
       body: { token: invitationToken },
+    }),
+
+  searchInviteCandidates: (token: string, groupId: string, q: string) =>
+    request<InviteCandidate[]>(
+      `/groups/${groupId}/invite-candidates${queryString({ q })}`,
+      { token },
+    ),
+
+  listPendingInvitees: (token: string, groupId: string) =>
+    request<GroupInvitation[]>(`/groups/${groupId}/invitees`, { token }),
+
+  createInvitee: (token: string, groupId: string, userId: string) =>
+    request<GroupInvitation>(`/groups/${groupId}/invitees`, {
+      token,
+      method: 'POST',
+      body: { user_id: userId },
+    }),
+
+  revokeInvitee: (token: string, groupId: string, invitationId: string) =>
+    request<GroupInvitationStatus>(
+      `/groups/${groupId}/invitees/${invitationId}`,
+      { token, method: 'DELETE' },
+    ),
+
+  listMyInvitations: (token: string) =>
+    request<MyInvitation[]>('/me/invitations', { token }),
+
+  acceptMyInvitation: (token: string, invitationId: string) =>
+    request<InvitationAccepted>(`/me/invitations/${invitationId}/accept`, {
+      token,
+      method: 'POST',
+    }),
+
+  declineMyInvitation: (token: string, invitationId: string) =>
+    request<GroupInvitationStatus>(`/me/invitations/${invitationId}/decline`, {
+      token,
+      method: 'POST',
     }),
 
   listExpenses: (token: string, groupId: string, params: ExpenseListParams = {}) =>

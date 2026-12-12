@@ -9,7 +9,7 @@ import {
   minorToInput,
   parseMoneyToMinor,
 } from '../../lib/format'
-import type { Group, InvitationCreated } from '../../lib/types'
+import type { Group } from '../../lib/types'
 import {
   Alert,
   Button,
@@ -20,7 +20,7 @@ import {
   Spinner,
   Textarea,
 } from '../../components/ui'
-import { CopyIcon } from '../../components/icons'
+import { InvitePeopleCard } from '../../components/InvitePeopleCard'
 import { SplitPresetsCard } from '../../components/SplitPresetsCard'
 
 export function SettingsTab({
@@ -47,11 +47,6 @@ export function SettingsTab({
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
-
-  const [invitation, setInvitation] = useState<InvitationCreated | null>(null)
-  const [inviteError, setInviteError] = useState<string | null>(null)
-  const [creatingInvite, setCreatingInvite] = useState(false)
-  const [copied, setCopied] = useState(false)
 
   useEffect(() => {
     setName(group.name)
@@ -122,38 +117,6 @@ export function SettingsTab({
       onChanged()
     } catch (archiveError) {
       setError(errorMessage(archiveError, t))
-    }
-  }
-
-  async function createInvitation() {
-    if (!token) {
-      return
-    }
-    setCreatingInvite(true)
-    setInviteError(null)
-    setCopied(false)
-    try {
-      setInvitation(await api.createInvitation(token, group.id))
-    } catch (inviteCreationError) {
-      setInviteError(errorMessage(inviteCreationError, t))
-    } finally {
-      setCreatingInvite(false)
-    }
-  }
-
-  const inviteLink = invitation
-    ? `${window.location.origin}/invite#${invitation.token}`
-    : null
-
-  async function copyInviteLink() {
-    if (!inviteLink) {
-      return
-    }
-    try {
-      await navigator.clipboard.writeText(inviteLink)
-      setCopied(true)
-    } catch {
-      setInviteError(t('settings.copyFailed'))
     }
   }
 
@@ -271,33 +234,7 @@ export function SettingsTab({
 
       <SplitPresetsCard group={group} />
 
-      {!group.archived_at ? (
-        <Card className="space-y-3">
-          <div>
-            <h2 className="text-lg font-semibold text-white">
-              {t('settings.inviteTitle')}
-            </h2>
-            <p className="mt-1 text-xs text-slate-500">{t('settings.inviteHint')}</p>
-          </div>
-
-          <Button variant="secondary" onClick={createInvitation} disabled={creatingInvite}>
-            {creatingInvite ? <Spinner /> : null}
-            {t('settings.createInvite')}
-          </Button>
-
-          {inviteError ? <Alert>{inviteError}</Alert> : null}
-
-          {inviteLink ? (
-            <div className="space-y-2 rounded-xl border border-white/10 bg-night-900/70 p-3">
-              <code className="block break-all text-xs text-mint-300">{inviteLink}</code>
-              <Button variant="secondary" onClick={copyInviteLink}>
-                <CopyIcon className="size-4" />
-                {copied ? t('settings.copied') : t('settings.copyLink')}
-              </Button>
-            </div>
-          ) : null}
-        </Card>
-      ) : null}
+      {!group.archived_at ? <InvitePeopleCard group={group} /> : null}
 
       {!group.archived_at ? (
         <Card className="space-y-3 border-rose-400/20">

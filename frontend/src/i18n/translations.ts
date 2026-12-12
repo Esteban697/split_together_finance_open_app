@@ -238,6 +238,30 @@ export const en = {
   'expenseSuggestions.duplicate': '{description} · {amount} · {date}',
   'expenseSuggestions.presets': 'Suggested splits',
 
+  'invitees.title': 'Invite people',
+  'invitees.hint':
+    'Find an existing account by name or exact email. They will see the invitation in their own app and can accept or decline.',
+  'invitees.searchLabel': 'Name or email',
+  'invitees.searchPlaceholder': 'Start typing a name or enter an email',
+  'invitees.minChars': 'Type at least 2 characters.',
+  'invitees.searching': 'Searching…',
+  'invitees.noResults':
+    'No account found. Ask them to create a SplitTogether account first.',
+  'invitees.invite': 'Invite',
+  'invitees.sent': 'Invitation sent to {name}.',
+  'invitees.pending': 'Pending invitations',
+  'invitees.pendingEmpty': 'No pending invitations.',
+  'invitees.loading': 'Loading invitations…',
+  'invitees.revoke': 'Cancel',
+  'invitees.revoked': 'Invitation cancelled.',
+
+  'myInvitations.title': 'Group invitations',
+  'myInvitations.invitedBy': '{name} invited you to {group}.',
+  'myInvitations.accept': 'Accept',
+  'myInvitations.decline': 'Decline',
+  'myInvitations.accepted': 'You joined {group}.',
+  'myInvitations.declined': 'Invitation declined.',
+
   'presets.title': 'Split presets',
   'presets.hint':
     'Reusable splits for this group. Create one from an expense form, then apply it here or from suggestions.',
@@ -689,6 +713,30 @@ export const es: Record<TranslationKey, string> = {
   'expenseSuggestions.duplicates': 'Posibles duplicados',
   'expenseSuggestions.duplicate': '{description} · {amount} · {date}',
   'expenseSuggestions.presets': 'Divisiones sugeridas',
+
+  'invitees.title': 'Invitar personas',
+  'invitees.hint':
+    'Busca una cuenta existente por nombre o correo exacto. Verá la invitación en su propia app y podrá aceptarla o rechazarla.',
+  'invitees.searchLabel': 'Nombre o correo',
+  'invitees.searchPlaceholder': 'Escribe un nombre o un correo',
+  'invitees.minChars': 'Escribe al menos 2 caracteres.',
+  'invitees.searching': 'Buscando…',
+  'invitees.noResults':
+    'No se encontró una cuenta. Pídele que cree primero una cuenta de SplitTogether.',
+  'invitees.invite': 'Invitar',
+  'invitees.sent': 'Invitación enviada a {name}.',
+  'invitees.pending': 'Invitaciones pendientes',
+  'invitees.pendingEmpty': 'No hay invitaciones pendientes.',
+  'invitees.loading': 'Cargando invitaciones…',
+  'invitees.revoke': 'Cancelar',
+  'invitees.revoked': 'Invitación cancelada.',
+
+  'myInvitations.title': 'Invitaciones a grupos',
+  'myInvitations.invitedBy': '{name} te invitó a {group}.',
+  'myInvitations.accept': 'Aceptar',
+  'myInvitations.decline': 'Rechazar',
+  'myInvitations.accepted': 'Te uniste a {group}.',
+  'myInvitations.declined': 'Invitación rechazada.',
 
   'presets.title': 'Divisiones predefinidas',
   'presets.hint':

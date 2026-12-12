@@ -6,6 +6,7 @@ import { useI18n } from '../i18n'
 import { errorMessage } from '../lib/api'
 import { useGroupsWithBalances } from '../lib/useGroups'
 import { CreateGroupDialog, GroupsGrid } from '../components/groups'
+import { PendingInvitationsCard } from '../components/PendingInvitationsCard'
 import {
   Alert,
   Button,
@@ -34,6 +35,8 @@ export function GroupsPage() {
           {t('groups.newGroup')}
         </Button>
       </div>
+
+      <PendingInvitationsCard onAccepted={reload} />
 
       <label className="inline-flex items-center gap-2 text-sm text-slate-400">
         <input

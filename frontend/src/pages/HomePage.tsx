@@ -13,6 +13,7 @@ import {
   GroupsGrid,
 } from '../components/groups'
 import { AlertsCard } from '../components/AlertsCard'
+import { PendingInvitationsCard } from '../components/PendingInvitationsCard'
 import {
   Alert,
   Button,
@@ -59,6 +60,8 @@ export function HomePage() {
       </div>
 
       <AlertsCard />
+
+      <PendingInvitationsCard onAccepted={reload} />
 
       <Card className="bg-gradient-to-br from-night-900 via-night-900 to-night-800 p-5">
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">

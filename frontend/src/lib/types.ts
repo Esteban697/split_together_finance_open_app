@@ -337,6 +337,40 @@ export interface SplitPreset {
   updated_at: string
 }
 
+export type InvitationStatus = 'pending' | 'accepted' | 'declined' | 'revoked'
+
+export interface InviteCandidate {
+  user_id: string
+  display_name: string
+  email_hint: string | null
+}
+
+export interface GroupInvitation {
+  id: string
+  group_id: string
+  invited_user_id: string
+  invited_display_name: string
+  email_hint: string | null
+  status: InvitationStatus
+  created_at: string
+}
+
+export interface GroupInvitationStatus {
+  id: string
+  status: InvitationStatus
+  responded_at: string | null
+}
+
+export interface MyInvitation {
+  id: string
+  group_id: string
+  group_name: string
+  group_icon: string | null
+  group_currency: string
+  invited_by_display_name: string
+  created_at: string
+}
+
 export interface InvitationCreated {
   id: string
   group_id: string

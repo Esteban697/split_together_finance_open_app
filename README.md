@@ -156,9 +156,15 @@ Details: [architecture](docs/deployment/architecture.md) ·
 | POST | `/api/v1/groups/{group_id}/archive` | Admin |
 | GET | `/api/v1/groups/{group_id}/members` | Member |
 | DELETE | `/api/v1/groups/{group_id}/members/{user_id}` | Admin |
-| POST | `/api/v1/groups/{group_id}/invitations` | Admin |
-| DELETE | `/api/v1/groups/{group_id}/invitations/{invitation_id}` | Admin |
-| POST | `/api/v1/invitations/accept` | Authenticated; token in body |
+| GET | `/api/v1/groups/{group_id}/invite-candidates?q=` | Admin |
+| GET / POST | `/api/v1/groups/{group_id}/invitees` | Admin |
+| DELETE | `/api/v1/groups/{group_id}/invitees/{invitation_id}` | Admin |
+| GET | `/api/v1/me/invitations` | Authenticated |
+| POST | `/api/v1/me/invitations/{invitation_id}/accept` | Invited user |
+| POST | `/api/v1/me/invitations/{invitation_id}/decline` | Invited user |
+| POST | `/api/v1/groups/{group_id}/invitations` | Admin; legacy link invite |
+| DELETE | `/api/v1/groups/{group_id}/invitations/{invitation_id}` | Admin; legacy link invite |
+| POST | `/api/v1/invitations/accept` | Authenticated; legacy token in body |
 | GET / POST | `/api/v1/groups/{group_id}/expenses` | Member |
 | POST | `/api/v1/groups/{group_id}/expenses/preview` | Member |
 | GET / PATCH / DELETE | `/api/v1/expenses/{expense_id}` | Member / Creator or admin |

@@ -8,6 +8,7 @@ from app.api.v1 import (
     groups,
     intelligence,
     invitations,
+    invitees,
     me,
     presets,
     recap,
@@ -36,5 +37,6 @@ router.include_router(expenses.router)
 router.include_router(presets.router)
 router.include_router(settlements.router)
 router.include_router(invitations.router)
+router.include_router(invitees.router)
 router.include_router(telegram.router)
 router.include_router(agent.router)
