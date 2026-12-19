@@ -6,6 +6,7 @@ import { api, errorMessage } from '../../lib/api'
 import { formatDate } from '../../lib/format'
 import type { Group, Member } from '../../lib/types'
 import { Alert, Badge, Button, Spinner } from '../../components/ui'
+import { LetterAvatar } from '../../components/LetterAvatar'
 import { PlusIcon, TrashIcon } from '../../components/icons'
 
 export function MembersTab({
@@ -68,9 +69,11 @@ export function MembersTab({
             key={member.user_id}
             className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/5 p-3"
           >
-            <span className="flex size-9 items-center justify-center rounded-full bg-white/5 text-xs font-semibold text-slate-300">
-              {member.display_name.slice(0, 1).toUpperCase()}
-            </span>
+            <LetterAvatar
+              name={member.display_name}
+              color={member.avatar_color}
+              size={36}
+            />
 
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">

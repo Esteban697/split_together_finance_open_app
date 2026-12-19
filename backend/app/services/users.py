@@ -4,6 +4,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.domain.avatar import default_avatar_color
 from app.models import User
 from app.schemas.me import MeUpdate
 
@@ -27,14 +28,21 @@ def upsert_user(
             id=user_id,
             email=email,
             display_name=_fallback_display_name(email, display_name),
+            avatar_color=default_avatar_color(_fallback_display_name(email, display_name)),
         )
         session.add(user)
         session.commit()
         session.refresh(user)
         return user
 
+    changed = False
+    if user.avatar_color is None:
+        user.avatar_color = default_avatar_color(user.display_name)
+        changed = True
     if email is not None and user.email != email:
         user.email = email
+        changed = True
+    if changed:
         session.commit()
     return user
 
@@ -49,11 +57,13 @@ def upsert_firebase_user(
     """Map a Firebase UID to a stable UUID application user profile."""
     user = session.scalar(select(User).where(User.firebase_uid == firebase_uid))
     if user is None:
+        user_id = uuid4()
         user = User(
-            id=uuid4(),
+            id=user_id,
             firebase_uid=firebase_uid,
             email=email,
             display_name=_fallback_display_name(email, display_name),
+            avatar_color=default_avatar_color(_fallback_display_name(email, display_name)),
         )
         session.add(user)
         try:
@@ -68,8 +78,14 @@ def upsert_firebase_user(
             session.refresh(user)
             return user
 
+    changed = False
+    if user.avatar_color is None:
+        user.avatar_color = default_avatar_color(user.display_name)
+        changed = True
     if email is not None and user.email != email:
         user.email = email
+        changed = True
+    if changed:
         session.commit()
     return user
 
@@ -84,6 +100,9 @@ def update_me(session: Session, user: User, data: MeUpdate) -> User:
     default_currency = changes.get("default_currency")
     if isinstance(default_currency, str):
         user.default_currency = default_currency
+
+    if "avatar_color" in changes:
+        user.avatar_color = changes["avatar_color"]
 
     session.commit()
     session.refresh(user)

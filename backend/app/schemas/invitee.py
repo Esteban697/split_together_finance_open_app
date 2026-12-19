@@ -10,6 +10,7 @@ InvitationStatus = Literal["pending", "accepted", "declined", "revoked"]
 class InviteCandidateRead(BaseModel):
     user_id: UUID
     display_name: str
+    avatar_color: str | None
     email_hint: str | None
 
 
@@ -22,6 +23,7 @@ class GroupInvitationRead(BaseModel):
     group_id: UUID
     invited_user_id: UUID
     invited_display_name: str
+    avatar_color: str | None
     email_hint: str | None
     status: InvitationStatus
     created_at: datetime

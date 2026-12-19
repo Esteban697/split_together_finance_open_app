@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field, field_validator
 class MemberBalance(BaseModel):
     user_id: UUID
     display_name: str
+    avatar_color: str | None
     status: str
     net_minor: int
 

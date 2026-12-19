@@ -131,6 +131,7 @@ def accept_invitation(session: Session, user: User, token: str) -> InvitationAcc
     member = MemberRead.from_member(
         user_id=user.id,
         display_name=user.display_name,
+        avatar_color=user.avatar_color,
         role=membership.role,
         status=membership.status,
         joined_at=membership.joined_at,

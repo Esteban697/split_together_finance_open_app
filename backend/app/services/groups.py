@@ -302,6 +302,7 @@ def list_members(session: Session, group_id: UUID, user: User) -> list[MemberRea
         MemberRead.from_member(
             user_id=membership.user_id,
             display_name=member.display_name,
+            avatar_color=member.avatar_color,
             role=membership.role,
             status=membership.status,
             joined_at=membership.joined_at,
@@ -348,6 +349,7 @@ def remove_member(
     return MemberRead.from_member(
         user_id=target.user_id,
         display_name=member.display_name if member else "Member",
+        avatar_color=member.avatar_color if member else None,
         role=target.role,
         status=target.status,
         joined_at=target.joined_at,

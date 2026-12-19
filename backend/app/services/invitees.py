@@ -91,6 +91,7 @@ def search_candidates(
         InviteCandidateRead(
             user_id=user.id,
             display_name=user.display_name,
+            avatar_color=user.avatar_color,
             email_hint=_email_hint(user.email, exact=exact_email),
         )
         for user in users
@@ -107,6 +108,7 @@ def _to_read(invitation: GroupInvitation, invited: User) -> GroupInvitationRead:
         group_id=invitation.group_id,
         invited_user_id=invitation.invited_user_id,
         invited_display_name=invited.display_name,
+        avatar_color=invited.avatar_color,
         email_hint=_email_hint(invited.email),
         status=_status(invitation.status),
         created_at=invitation.created_at,
@@ -268,6 +270,7 @@ def _accepted_read(
         member=MemberRead.from_member(
             user_id=membership.user_id,
             display_name=member.display_name if member else "Member",
+            avatar_color=member.avatar_color if member else None,
             role=membership.role,
             status=membership.status,
             joined_at=membership.joined_at,

@@ -2,17 +2,31 @@ export type Role = 'member' | 'admin'
 export type MemberStatus = 'invited' | 'active' | 'removed'
 export type SplitMethod = 'equal' | 'exact' | 'percentage' | 'weighted' | 'itemized'
 
+export type AvatarColor =
+  | 'mint'
+  | 'sky'
+  | 'violet'
+  | 'amber'
+  | 'rose'
+  | 'lime'
+  | 'cyan'
+  | 'fuchsia'
+  | 'orange'
+  | 'emerald'
+
 export interface Me {
   id: string
   email: string | null
   display_name: string
   default_currency: string
+  avatar_color: AvatarColor | null
   created_at: string
 }
 
 export interface MeUpdate {
   display_name?: string
   default_currency?: string
+  avatar_color?: AvatarColor | null
 }
 
 export interface TelegramLinkStart {
@@ -189,6 +203,7 @@ export interface GroupUpdate {
 export interface Member {
   user_id: string
   display_name: string
+  avatar_color: AvatarColor | null
   role: Role
   status: MemberStatus
   joined_at: string
@@ -197,6 +212,7 @@ export interface Member {
 export interface MemberBalance {
   user_id: string
   display_name: string
+  avatar_color: AvatarColor | null
   status: MemberStatus
   net_minor: number
 }
@@ -342,6 +358,7 @@ export type InvitationStatus = 'pending' | 'accepted' | 'declined' | 'revoked'
 export interface InviteCandidate {
   user_id: string
   display_name: string
+  avatar_color: AvatarColor | null
   email_hint: string | null
 }
 
@@ -350,6 +367,7 @@ export interface GroupInvitation {
   group_id: string
   invited_user_id: string
   invited_display_name: string
+  avatar_color: AvatarColor | null
   email_hint: string | null
   status: InvitationStatus
   created_at: string

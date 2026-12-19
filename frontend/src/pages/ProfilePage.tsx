@@ -3,8 +3,14 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { useAuth } from '../auth/context'
 import { useI18n } from '../i18n'
 import { api, errorMessage } from '../lib/api'
+import { AVATAR_COLORS, avatarColorOption } from '../lib/avatar'
+import { cn } from '../lib/cn'
 import { CURRENCIES } from '../lib/format'
-import type { TelegramLinkStart, TelegramLinkStatus } from '../lib/types'
+import type {
+  AvatarColor,
+  TelegramLinkStart,
+  TelegramLinkStatus,
+} from '../lib/types'
 import {
   Alert,
   Button,
@@ -14,6 +20,7 @@ import {
   Select,
   Spinner,
 } from '../components/ui'
+import { LetterAvatar } from '../components/LetterAvatar'
 import { LogOutIcon } from '../components/icons'
 
 export function ProfilePage() {
@@ -28,6 +35,10 @@ export function ProfilePage() {
     signOut,
   } = useAuth()
   const [displayName, setDisplayName] = useState(me?.display_name ?? '')
+  const [avatarColor, setAvatarColor] = useState<AvatarColor>(
+    me?.avatar_color ??
+      avatarColorOption(null, me?.display_name ?? '').id,
+  )
   const [currency, setCurrency] = useState(me?.default_currency ?? 'EUR')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -104,6 +115,10 @@ export function ProfilePage() {
 
   useEffect(() => {
     setDisplayName(me?.display_name ?? '')
+    setAvatarColor(
+      me?.avatar_color ??
+        avatarColorOption(null, me?.display_name ?? '').id,
+    )
     setCurrency(me?.default_currency ?? 'EUR')
   }, [me])
 
@@ -119,6 +134,7 @@ export function ProfilePage() {
       await api.updateMe(token, {
         display_name: displayName.trim(),
         default_currency: currency,
+        avatar_color: avatarColor,
       })
       await refreshMe()
       setNotice(t('profile.saved'))
@@ -220,9 +236,12 @@ export function ProfilePage() {
       <Card>
         <form className="space-y-4" onSubmit={saveProfile}>
           <div className="flex items-center gap-3">
-            <span className="flex size-12 items-center justify-center rounded-full bg-mint-400/15 text-lg font-semibold text-mint-300">
-              {(me?.display_name ?? '?').slice(0, 1).toUpperCase()}
-            </span>
+            <LetterAvatar
+              name={displayName || me?.display_name}
+              color={avatarColor}
+              size={56}
+              label={me?.display_name}
+            />
             <div>
               <p className="font-medium text-white">{me?.display_name}</p>
               <p className="text-sm text-slate-400">
@@ -230,6 +249,30 @@ export function ProfilePage() {
               </p>
             </div>
           </div>
+
+          <Field
+            label={t('profile.avatarColor')}
+            hint={t('profile.avatarColorHint')}
+          >
+            <div className="flex flex-wrap gap-2">
+              {AVATAR_COLORS.map((option) => (
+                <button
+                  key={option.id}
+                  type="button"
+                  aria-label={t(option.labelKey)}
+                  aria-pressed={avatarColor === option.id}
+                  onClick={() => setAvatarColor(option.id)}
+                  className={cn(
+                    'size-8 rounded-full ring-2 ring-offset-2 ring-offset-night-900 transition hover:scale-105',
+                    option.swatch,
+                    avatarColor === option.id
+                      ? 'ring-white'
+                      : 'ring-transparent',
+                  )}
+                />
+              ))}
+            </div>
+          </Field>
 
           <Field label={t('profile.displayName')}>
             <Input

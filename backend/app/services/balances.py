@@ -64,11 +64,16 @@ def _profiles(
     session: Session,
     group_id: UUID,
     user_ids: set[UUID],
-) -> dict[UUID, tuple[str, str]]:
+) -> dict[UUID, tuple[str, str | None, str]]:
     if not user_ids:
         return {}
     rows = session.execute(
-        select(User.id, User.display_name, GroupMember.status)
+        select(
+            User.id,
+            User.display_name,
+            User.avatar_color,
+            GroupMember.status,
+        )
         .outerjoin(
             GroupMember,
             and_(
@@ -78,7 +83,10 @@ def _profiles(
         )
         .where(User.id.in_(user_ids))
     ).all()
-    return {user_id: (display_name, status or "removed") for user_id, display_name, status in rows}
+    return {
+        user_id: (display_name, avatar_color, status or "removed")
+        for user_id, display_name, avatar_color, status in rows
+    }
 
 
 def get_balances(session: Session, group_id: UUID, user: User) -> GroupBalances:
@@ -99,8 +107,9 @@ def get_balances(session: Session, group_id: UUID, user: User) -> GroupBalances:
     members = [
         MemberBalance(
             user_id=user_id,
-            display_name=profiles.get(user_id, ("Member", "removed"))[0],
-            status=profiles.get(user_id, ("Member", "removed"))[1],
+            display_name=profiles.get(user_id, ("Member", None, "removed"))[0],
+            avatar_color=profiles.get(user_id, ("Member", None, "removed"))[1],
+            status=profiles.get(user_id, ("Member", None, "removed"))[2],
             net_minor=net.get(user_id, 0),
         )
         for user_id in relevant

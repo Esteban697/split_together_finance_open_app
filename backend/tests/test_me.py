@@ -39,6 +39,44 @@ def test_profile_display_name_is_not_overwritten_by_token(
     assert response.json()["data"]["display_name"] == "Alexandra"
 
 
+def test_avatar_color_defaults_and_can_be_changed(
+    client: TestClient,
+    make_user: Callable[..., ApiUser],
+) -> None:
+    user = make_user("Sam")
+
+    initial = client.get("/api/v1/me", headers=user.headers)
+    assert initial.status_code == 200
+    assert initial.json()["data"]["avatar_color"] in {
+        "mint",
+        "sky",
+        "violet",
+        "amber",
+        "rose",
+        "lime",
+        "cyan",
+        "fuchsia",
+        "orange",
+        "emerald",
+    }
+
+    updated = client.patch(
+        "/api/v1/me",
+        json={"avatar_color": "violet"},
+        headers=user.headers,
+    )
+
+    assert updated.status_code == 200
+    assert updated.json()["data"]["avatar_color"] == "violet"
+
+    invalid = client.patch(
+        "/api/v1/me",
+        json={"avatar_color": "neon"},
+        headers=user.headers,
+    )
+    assert invalid.status_code == 422
+
+
 def test_patch_me_rejects_invalid_currency(
     client: TestClient,
     make_user: Callable[..., ApiUser],

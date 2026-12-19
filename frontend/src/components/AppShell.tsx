@@ -3,8 +3,8 @@ import { NavLink, Outlet } from 'react-router-dom'
 import { useAuth } from '../auth/context'
 import { useI18n } from '../i18n'
 import { cn } from '../lib/cn'
-import { initials } from '../lib/format'
 import { LanguageToggle } from './LanguageToggle'
+import { LetterAvatar } from './LetterAvatar'
 import {
   ActivityIcon,
   HomeIcon,
@@ -57,10 +57,14 @@ export function AppShell() {
             <LanguageToggle />
             <NavLink
               to="/profile"
-              className="flex size-9 items-center justify-center rounded-full bg-mint-400/15 text-sm font-semibold text-mint-300"
+              className="flex size-9 items-center justify-center rounded-full"
               aria-label={t('nav.profile')}
             >
-              {initials(me?.display_name)}
+              <LetterAvatar
+                name={me?.display_name}
+                color={me?.avatar_color}
+                size={36}
+              />
             </NavLink>
           </div>
         </div>

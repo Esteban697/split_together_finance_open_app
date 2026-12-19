@@ -96,6 +96,7 @@ class GroupRead(BaseModel):
 class MemberRead(BaseModel):
     user_id: UUID
     display_name: str
+    avatar_color: str | None
     role: str
     status: str
     joined_at: datetime
@@ -106,6 +107,7 @@ class MemberRead(BaseModel):
         *,
         user_id: UUID,
         display_name: str,
+        avatar_color: str | None = None,
         role: str,
         status: str,
         joined_at: datetime,
@@ -113,6 +115,7 @@ class MemberRead(BaseModel):
         return cls(
             user_id=user_id,
             display_name=display_name,
+            avatar_color=avatar_color,
             role=role,
             status=status,
             joined_at=joined_at,

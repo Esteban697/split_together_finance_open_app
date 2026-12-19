@@ -5,6 +5,7 @@ import { useI18n } from '../i18n'
 import { api, errorMessage } from '../lib/api'
 import type { Group, GroupInvitation, InviteCandidate } from '../lib/types'
 import { Alert, Button, Card, Field, Input, Spinner } from './ui'
+import { LetterAvatar } from './LetterAvatar'
 
 export function InvitePeopleCard({ group }: { group: Group }) {
   const { token } = useAuth()
@@ -161,13 +162,22 @@ export function InvitePeopleCard({ group }: { group: Group }) {
               key={candidate.user_id}
               className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/[0.03] p-3"
             >
-              <div>
-                <p className="text-sm font-medium text-white">
-                  {candidate.display_name}
-                </p>
-                {candidate.email_hint ? (
-                  <p className="text-xs text-slate-500">{candidate.email_hint}</p>
-                ) : null}
+              <div className="flex min-w-0 items-center gap-2">
+                <LetterAvatar
+                  name={candidate.display_name}
+                  color={candidate.avatar_color}
+                  size={34}
+                />
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium text-white">
+                    {candidate.display_name}
+                  </p>
+                  {candidate.email_hint ? (
+                    <p className="truncate text-xs text-slate-500">
+                      {candidate.email_hint}
+                    </p>
+                  ) : null}
+                </div>
               </div>
               <Button
                 variant="secondary"
@@ -203,15 +213,22 @@ export function InvitePeopleCard({ group }: { group: Group }) {
               key={invitation.id}
               className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/[0.03] p-3"
             >
-              <div>
-                <p className="text-sm text-white">
-                  {invitation.invited_display_name}
-                </p>
-                {invitation.email_hint ? (
-                  <p className="text-xs text-slate-500">
-                    {invitation.email_hint}
+              <div className="flex min-w-0 items-center gap-2">
+                <LetterAvatar
+                  name={invitation.invited_display_name}
+                  color={invitation.avatar_color}
+                  size={34}
+                />
+                <div className="min-w-0">
+                  <p className="truncate text-sm text-white">
+                    {invitation.invited_display_name}
                   </p>
-                ) : null}
+                  {invitation.email_hint ? (
+                    <p className="truncate text-xs text-slate-500">
+                      {invitation.email_hint}
+                    </p>
+                  ) : null}
+                </div>
               </div>
               <Button
                 variant="danger"
