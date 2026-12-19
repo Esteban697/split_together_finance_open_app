@@ -1,4 +1,5 @@
 from datetime import date, datetime
+from typing import Literal
 from uuid import UUID
 
 from pydantic import BaseModel, Field, field_validator, model_validator
@@ -75,6 +76,11 @@ class GroupUpdate(BaseModel):
         if self.start_date and self.end_date and self.start_date > self.end_date:
             raise ValueError("END_DATE_BEFORE_START_DATE")
         return self
+
+
+class GroupIconRead(BaseModel):
+    icon: str = Field(min_length=1, max_length=32)
+    source: Literal["ai", "rules"]
 
 
 class GroupRead(BaseModel):

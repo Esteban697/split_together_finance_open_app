@@ -383,6 +383,22 @@
         "title": "Envelope[GroupBalances]",
         "type": "object"
       },
+      "Envelope_GroupIconRead_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/GroupIconRead"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "Envelope[GroupIconRead]",
+        "type": "object"
+      },
       "Envelope_GroupIntelligenceRead_": {
         "properties": {
           "data": {
@@ -1804,6 +1820,30 @@
           "projected_over_under_minor"
         ],
         "title": "GroupForecastRead",
+        "type": "object"
+      },
+      "GroupIconRead": {
+        "properties": {
+          "icon": {
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Icon",
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "ai",
+              "rules"
+            ],
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "icon",
+          "source"
+        ],
+        "title": "GroupIconRead",
         "type": "object"
       },
       "GroupInsightRead": {
@@ -4814,6 +4854,54 @@
         "summary": "Suggest Expense",
         "tags": [
           "intelligence"
+        ]
+      }
+    },
+    "/api/v1/groups/{group_id}/icon/suggest": {
+      "post": {
+        "operationId": "suggest_group_icon_api_v1_groups__group_id__icon_suggest_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Group Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_GroupIconRead_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "UserJWT": []
+          }
+        ],
+        "summary": "Suggest Group Icon",
+        "tags": [
+          "groups"
         ]
       }
     },

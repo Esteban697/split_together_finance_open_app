@@ -10,6 +10,7 @@ import type {
   Group,
   GroupBalances,
   GroupCreate,
+  GroupIcon,
   GroupIntelligence,
   GroupInvitation,
   GroupInvitationStatus,
@@ -157,6 +158,12 @@ export const api = {
 
   archiveGroup: (token: string, groupId: string) =>
     request<Group>(`/groups/${groupId}/archive`, { token, method: 'POST' }),
+
+  suggestGroupIcon: (token: string, groupId: string) =>
+    request<GroupIcon>(`/groups/${groupId}/icon/suggest`, {
+      token,
+      method: 'POST',
+    }),
 
   listMembers: (token: string, groupId: string) =>
     request<Member[]>(`/groups/${groupId}/members`, { token }),

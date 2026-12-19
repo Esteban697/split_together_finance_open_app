@@ -180,6 +180,11 @@ export interface Group {
   member_count: number
 }
 
+export interface GroupIcon {
+  icon: string
+  source: 'ai' | 'rules'
+}
+
 export interface GroupCreate {
   name: string
   description?: string | null

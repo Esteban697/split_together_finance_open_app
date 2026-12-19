@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 
 import { useAuth } from '../auth/context'
@@ -6,10 +6,12 @@ import { useI18n } from '../i18n'
 import { api, errorMessage } from '../lib/api'
 import { cn } from '../lib/cn'
 import { formatMoney } from '../lib/format'
+import { ensureGroupIcon, groupIconKey } from '../lib/groupIcons'
 import type { Group, GroupBalances, Member } from '../lib/types'
 import { myNet } from '../lib/useGroups'
 import { useAsync } from '../lib/useAsync'
 import { Alert, Badge, Button, PageSpinner } from '../components/ui'
+import { GroupEmoji } from '../components/GroupEmoji'
 import { GroupIntelligenceCard } from '../components/GroupIntelligenceCard'
 import { GroupRecapCard } from '../components/GroupRecapCard'
 import { ArrowLeftIcon, PlusIcon } from '../components/icons'
@@ -53,6 +55,34 @@ export function GroupPage() {
     ])
     return { group, members, balance }
   }, [token, groupId, t])
+
+  const reloadGroup = result.reload
+  const iconRequested = useRef<string | null>(null)
+  useEffect(() => {
+    const group = result.data?.group
+    if (!token || !group) {
+      return
+    }
+    const key = groupIconKey(group)
+    if (
+      group.icon ||
+      group.my_role !== 'admin' ||
+      group.archived_at ||
+      iconRequested.current === key
+    ) {
+      return
+    }
+    iconRequested.current = key
+    let active = true
+    void ensureGroupIcon(token, group).then((chosen) => {
+      if (active && chosen) {
+        reloadGroup()
+      }
+    })
+    return () => {
+      active = false
+    }
+  }, [token, result.data?.group, reloadGroup])
 
   const requestedTab = searchParams.get('tab') as Tab | null
   const activeTab =
@@ -113,6 +143,7 @@ export function GroupPage() {
         <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
+              <GroupEmoji icon={group.icon} name={group.name} />
               <h1 className="text-2xl font-semibold tracking-tight text-white">
                 {group.name}
               </h1>

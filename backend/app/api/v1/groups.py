@@ -5,8 +5,15 @@ from fastapi import APIRouter, Request
 from app.auth.dependencies import CurrentUser, DbSession
 from app.core.config import get_settings
 from app.core.envelope import Envelope, envelope
-from app.schemas.group import GroupCreate, GroupRead, GroupUpdate, MemberRead
+from app.schemas.group import (
+    GroupCreate,
+    GroupIconRead,
+    GroupRead,
+    GroupUpdate,
+    MemberRead,
+)
 from app.schemas.invitation import InvitationCreate, InvitationCreated, InvitationRevoked
+from app.services import group_icons as group_icon_service
 from app.services import groups as group_service
 from app.services import invitations as invitation_service
 
@@ -53,6 +60,22 @@ def update_group(
     session: DbSession,
 ) -> Envelope[GroupRead]:
     return envelope(request, group_service.update_group(session, group_id, user, data))
+
+
+@router.post(
+    "/groups/{group_id}/icon/suggest",
+    response_model=Envelope[GroupIconRead],
+)
+def suggest_group_icon(
+    request: Request,
+    group_id: UUID,
+    user: CurrentUser,
+    session: DbSession,
+) -> Envelope[GroupIconRead]:
+    return envelope(
+        request,
+        group_icon_service.suggest_group_icon(session, group_id, user),
+    )
 
 
 @router.post("/groups/{group_id}/archive", response_model=Envelope[GroupRead])

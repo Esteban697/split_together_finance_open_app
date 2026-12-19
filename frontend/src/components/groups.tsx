@@ -5,7 +5,7 @@ import { useAuth } from '../auth/context'
 import { useI18n } from '../i18n'
 import { api, errorMessage } from '../lib/api'
 import { cn } from '../lib/cn'
-import { CURRENCIES, formatMoney, initials } from '../lib/format'
+import { CURRENCIES, formatMoney } from '../lib/format'
 import type { Group } from '../lib/types'
 import { myNet, type GroupWithBalance } from '../lib/useGroups'
 import {
@@ -18,6 +18,7 @@ import {
   Select,
   Spinner,
 } from './ui'
+import { GroupEmoji } from './GroupEmoji'
 import { PlusIcon, UsersIcon } from './icons'
 
 export function GroupCard({
@@ -37,9 +38,7 @@ export function GroupCard({
       className="block rounded-2xl border border-white/10 bg-white/5 p-4 transition hover:border-mint-400/40 hover:bg-white/[0.07]"
     >
       <div className="flex items-start gap-3">
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-mint-400/10 text-sm font-semibold text-mint-300">
-          {initials(group.name)}
-        </span>
+        <GroupEmoji icon={group.icon} name={group.name} size={40} />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="truncate font-medium text-white">{group.name}</h3>
@@ -217,7 +216,16 @@ export function AddExpenseDialog({
                 navigate(`/groups/${entry.group.id}/expenses/new`)
               }}
             >
-              <span className="text-sm font-medium text-white">{entry.group.name}</span>
+              <span className="flex min-w-0 items-center gap-2">
+                <GroupEmoji
+                  icon={entry.group.icon}
+                  name={entry.group.name}
+                  size={32}
+                />
+                <span className="truncate text-sm font-medium text-white">
+                  {entry.group.name}
+                </span>
+              </span>
               <span className="text-xs text-slate-400">{entry.group.currency}</span>
             </button>
           ))}

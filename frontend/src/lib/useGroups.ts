@@ -1,5 +1,8 @@
+import { useEffect, useRef } from 'react'
+
 import { useAuth } from '../auth/context'
 import { api } from './api'
+import { ensureGroupIcon, groupIconKey } from './groupIcons'
 import type { Group, GroupBalances } from './types'
 import { useAsync } from './useAsync'
 
@@ -10,8 +13,7 @@ export interface GroupWithBalance {
 
 export function useGroupsWithBalances(includeArchived = false) {
   const { token, me } = useAuth()
-
-  return useAsync<GroupWithBalance[]>(async () => {
+  const result = useAsync<GroupWithBalance[]>(async () => {
     if (!token) {
       return []
     }
@@ -26,6 +28,43 @@ export function useGroupsWithBalances(includeArchived = false) {
       }),
     )
   }, [token, me?.id, includeArchived])
+  const attempted = useRef(new Set<string>())
+  const { data, reload } = result
+
+  useEffect(() => {
+    if (!token || !data) {
+      return
+    }
+    const pending = data
+      .map((entry) => entry.group)
+      .filter(
+        (group) =>
+          !group.icon &&
+          group.my_role === 'admin' &&
+          group.archived_at === null &&
+          !attempted.current.has(groupIconKey(group)),
+      )
+    if (pending.length === 0) {
+      return
+    }
+    for (const group of pending) {
+      attempted.current.add(groupIconKey(group))
+    }
+
+    let active = true
+    void Promise.all(pending.map((group) => ensureGroupIcon(token, group))).then(
+      (chosen) => {
+        if (active && chosen.some(Boolean)) {
+          reload()
+        }
+      },
+    )
+    return () => {
+      active = false
+    }
+  }, [token, data, reload])
+
+  return result
 }
 
 export function myNet(

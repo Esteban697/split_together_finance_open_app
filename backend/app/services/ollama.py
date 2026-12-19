@@ -15,6 +15,7 @@ from pydantic import BaseModel, Field, ValidationError
 
 from app.core.config import Settings
 from app.domain.expenses import EXPENSE_CATEGORIES
+from app.domain.group_icons import GROUP_ICON_EMOJIS
 
 logger = logging.getLogger("splittogether.intelligence")
 
@@ -24,6 +25,15 @@ Return only a JSON object with this shape:
 {{"category": "<category>", "confidence": 0.0}}
 confidence must be between 0 and 1. Do not include amounts, calculations, explanations,
 markdown, or any text outside the JSON object.
+"""
+
+GROUP_ICON_PROMPT = """You choose one emoji icon for a shared-expense group.
+Pick the emoji that best matches the group name and description. Choose only from this
+list: {emojis}.
+Return only a JSON object with this shape:
+{{"emoji": "<emoji>", "confidence": 0.0}}
+confidence must be between 0 and 1. Return exactly one emoji from the list. Do not include
+explanations, extra emojis, markdown, or any text outside the JSON object.
 """
 
 RECAP_PROMPT = """You write a short recap for a shared-expense group.
@@ -37,6 +47,18 @@ markdown, bullet lists or emojis. Return only the narrative text.
 class CategorySuggestion(BaseModel):
     category: str
     confidence: float = Field(ge=0, le=1)
+
+
+class GroupIconSuggestion(BaseModel):
+    emoji: str = Field(min_length=1, max_length=32)
+    confidence: float = Field(ge=0, le=1)
+
+
+def _emoji_key(value: str) -> str:
+    return value.replace("\ufe0f", "").strip()
+
+
+_ALLOWED_ICONS = {_emoji_key(emoji): emoji for emoji in GROUP_ICON_EMOJIS}
 
 
 def _extract_json(text: str) -> dict[str, Any]:
@@ -139,6 +161,42 @@ class OllamaCategorySuggester:
         ) as exc:
             # Never log the description or prompt; only the failure class.
             logger.warning("Ollama category suggestion unavailable: %s", type(exc).__name__)
+            return None
+
+
+class OllamaGroupIconSuggester:
+    def __init__(self, settings: Settings) -> None:
+        self.settings = settings
+
+    @property
+    def enabled(self) -> bool:
+        return _enabled(self.settings)
+
+    def suggest(self, name: str, description: str | None = None) -> GroupIconSuggestion | None:
+        if not self.enabled:
+            return None
+        try:
+            content = _chat(
+                self.settings,
+                GROUP_ICON_PROMPT.format(emojis=" ".join(GROUP_ICON_EMOJIS)),
+                {"name": name, "description": description or ""},
+            )
+            candidate = GroupIconSuggestion.model_validate(_extract_json(content))
+            emoji = _ALLOWED_ICONS.get(_emoji_key(candidate.emoji))
+            if emoji is None or candidate.confidence < 0.4:
+                return None
+            return GroupIconSuggestion(emoji=emoji, confidence=candidate.confidence)
+        except (
+            error.HTTPError,
+            error.URLError,
+            TimeoutError,
+            json.JSONDecodeError,
+            ValidationError,
+            ValueError,
+            TypeError,
+        ) as exc:
+            # Never log the group name, description or prompt; only the failure class.
+            logger.warning("Ollama group icon suggestion unavailable: %s", type(exc).__name__)
             return None
 
 

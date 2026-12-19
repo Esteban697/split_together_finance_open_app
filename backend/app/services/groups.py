@@ -234,6 +234,7 @@ def update_group(
     changes = data.model_dump(exclude_unset=True)
 
     name = changes.get("name")
+    name_changed = isinstance(name, str) and name != group.name
     if isinstance(name, str):
         group.name = name
 
@@ -249,10 +250,14 @@ def update_group(
             )
         group.currency = currency
 
+    description_changed = "description" in changes and changes["description"] != group.description
     if "description" in changes:
         group.description = changes["description"]
     if "icon" in changes:
         group.icon = changes["icon"]
+    elif name_changed or description_changed:
+        # Let the client request a fresh AI icon for the new context.
+        group.icon = None
     if "budget_minor" in changes:
         group.budget_minor = changes["budget_minor"]
 
