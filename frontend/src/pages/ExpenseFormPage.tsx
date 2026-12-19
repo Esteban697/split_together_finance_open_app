@@ -7,7 +7,6 @@ import type { TranslationKey } from '../i18n/translations'
 import { api, errorMessage } from '../lib/api'
 import { cn } from '../lib/cn'
 import {
-  EXPENSE_CATEGORIES,
   categoryLabel,
   formatDate,
   formatMoney,
@@ -29,6 +28,7 @@ import type {
 } from '../lib/types'
 import {
   Alert,
+  Badge,
   Button,
   Card,
   Field,
@@ -37,7 +37,14 @@ import {
   Select,
   Spinner,
 } from '../components/ui'
-import { ArrowLeftIcon, PlusIcon, TrashIcon } from '../components/icons'
+import { CategoryIcon } from '../components/CategoryIcon'
+import { CategoryPicker } from '../components/CategoryPicker'
+import {
+  ArrowLeftIcon,
+  PlusIcon,
+  SparklesIcon,
+  TrashIcon,
+} from '../components/icons'
 
 interface ItemRow {
   id: string
@@ -661,21 +668,17 @@ export function ExpenseFormPage() {
             />
           </Field>
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label={t('expenses.form.categoryLabel')}>
-              <Select
+          <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="min-w-0">
+              <CategoryPicker
                 value={category}
-                onChange={(event) => setCategory(event.target.value)}
-              >
-                {EXPENSE_CATEGORIES.map((value) => (
-                  <option key={value} value={value}>
-                    {categoryLabel(value, t)}
-                  </option>
-                ))}
-              </Select>
-            </Field>
+                onChange={setCategory}
+                suggested={suggestedCategory}
+              />
+            </div>
             <Field label={t('expenses.form.dateLabel')}>
               <Input
+                className="date-input"
                 type="date"
                 value={date}
                 onChange={(event) => setDate(event.target.value)}
@@ -707,9 +710,12 @@ export function ExpenseFormPage() {
             aria-live="polite"
           >
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-400">
-                {t('expenseSuggestions.title')}
-              </h2>
+              <div className="flex items-center gap-2">
+                <SparklesIcon className="size-4 text-mint-300" />
+                <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-400">
+                  {t('expenseSuggestions.title')}
+                </h2>
+              </div>
               {suggestionsLoading ? (
                 <Spinner className="size-4 text-mint-300" />
               ) : null}
@@ -729,11 +735,22 @@ export function ExpenseFormPage() {
               <>
                 {suggestedCategory ? (
                   <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/[0.03] p-3">
-                    <p className="text-sm text-slate-300">
-                      {t('expenseSuggestions.category', {
-                        category: categoryLabel(suggestedCategory, t),
-                      })}
-                    </p>
+                    <div className="flex min-w-0 items-center gap-2">
+                      <CategoryIcon category={suggestedCategory} className="size-9" />
+                      <div className="min-w-0">
+                        <p className="text-sm text-slate-300">
+                          {t('expenseSuggestions.category', {
+                            category: categoryLabel(suggestedCategory, t),
+                          })}
+                        </p>
+                        {suggestions.source === 'ai' ? (
+                          <Badge tone="mint" className="mt-1 gap-1">
+                            <SparklesIcon className="size-3" />
+                            {t('categories.ai')}
+                          </Badge>
+                        ) : null}
+                      </div>
+                    </div>
                     <Button
                       variant="secondary"
                       className="px-3 py-1.5 text-xs"

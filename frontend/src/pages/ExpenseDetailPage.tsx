@@ -19,6 +19,7 @@ import {
   PageSpinner,
   Spinner,
 } from '../components/ui'
+import { CategoryIcon } from '../components/CategoryIcon'
 import { ArrowLeftIcon, PencilIcon, TrashIcon } from '../components/icons'
 
 const SPLIT_LABELS: Record<
@@ -128,7 +129,10 @@ export function ExpenseDetailPage() {
               {formatMoney(expense.amount_minor, expense.currency, locale)}
             </p>
             <div className="mt-2 flex flex-wrap items-center gap-2">
-              <Badge tone="slate">{categoryLabel(expense.category, t)}</Badge>
+              <Badge tone="slate" className="gap-1.5 py-1 pl-1 pr-2.5">
+                <CategoryIcon category={expense.category} className="size-5" />
+                {categoryLabel(expense.category, t)}
+              </Badge>
               <Badge tone="slate">{formatDate(expense.expense_date, locale)}</Badge>
               <Badge tone="mint">{t(SPLIT_LABELS[expense.split_method])}</Badge>
             </div>

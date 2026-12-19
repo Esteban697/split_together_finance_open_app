@@ -5,6 +5,8 @@ import { useI18n } from '../i18n'
 import { api } from '../lib/api'
 import { categoryLabel, formatDate, formatMoney } from '../lib/format'
 import type { GroupRecap } from '../lib/types'
+import { CategoryIcon } from './CategoryIcon'
+import { SparklesIcon } from './icons'
 import { Card, Spinner } from './ui'
 
 export function GroupRecapCard({ groupId }: { groupId: string }) {
@@ -154,7 +156,8 @@ export function GroupRecapCard({ groupId }: { groupId: string }) {
       </h2>
       {data.narrative ? (
         <div className="rounded-xl border border-mint-400/15 bg-mint-400/[0.05] p-3">
-          <p className="text-xs font-semibold uppercase tracking-wide text-mint-300">
+          <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-mint-300">
+            <SparklesIcon className="size-3.5" />
             {t('recap.aiSummary')}
           </p>
           <p className="mt-1 text-sm text-slate-200">{data.narrative}</p>
@@ -210,11 +213,17 @@ export function GroupRecapCard({ groupId }: { groupId: string }) {
       <ul className="list-disc space-y-1 pl-4 text-sm text-slate-300">
         <li>{activity}</li>
         {data.top_category ? (
-          <li>
-            {t('recap.category', {
-              category: categoryLabel(data.top_category.category, t),
-              percent: data.top_category.percent,
-            })}
+          <li className="flex items-center gap-2">
+            <CategoryIcon
+              category={data.top_category.category}
+              className="size-8 shrink-0"
+            />
+            <span>
+              {t('recap.category', {
+                category: categoryLabel(data.top_category.category, t),
+                percent: data.top_category.percent,
+              })}
+            </span>
           </li>
         ) : null}
         {data.top_contributor ? (

@@ -122,6 +122,24 @@ export function ProfileIcon({ className }: IconProps) {
   )
 }
 
+export function SparklesIcon({ className }: IconProps) {
+  return (
+    <Svg className={className}>
+      <path d="m12 3 1.2 4.3L17.5 9l-4.3 1.7L12 15l-1.2-4.3L6.5 9l4.3-1.7L12 3Z" />
+      <path d="m19 14 .7 2.3L22 17l-2.3.7L19 20l-.7-2.3L16 17l2.3-.7L19 14Z" />
+      <path d="m5 14 .7 2.3L8 17l-2.3.7L5 20l-.7-2.3L2 17l2.3-.7L5 14Z" />
+    </Svg>
+  )
+}
+
+export function ChevronDownIcon({ className }: IconProps) {
+  return (
+    <Svg className={className}>
+      <path d="m6 9 6 6 6-6" />
+    </Svg>
+  )
+}
+
 export function PlusIcon({ className }: IconProps) {
   return (
     <Svg className={className}>

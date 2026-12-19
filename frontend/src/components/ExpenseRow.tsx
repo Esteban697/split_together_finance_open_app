@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { useI18n } from '../i18n'
 import { categoryLabel, formatDate, formatMoney } from '../lib/format'
 import type { Expense } from '../lib/types'
-import { ReceiptIcon } from './icons'
+import { CategoryIcon } from './CategoryIcon'
 
 export function ExpenseRow({
   expense,
@@ -33,9 +33,7 @@ export function ExpenseRow({
       to={to}
       className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/5 p-3 transition hover:border-mint-400/30 hover:bg-white/[0.07]"
     >
-      <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-white/5 text-slate-300">
-        <ReceiptIcon className="size-4" />
-      </span>
+      <CategoryIcon category={expense.category} className="size-10" />
 
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-medium text-white">{expense.description}</p>

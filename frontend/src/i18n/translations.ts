@@ -227,7 +227,7 @@ export const en = {
   'expenses.form.saveChanges': 'Save changes',
   'expenses.form.create': 'Create expense',
 
-  'expenseSuggestions.title': 'Suggestions',
+  'expenseSuggestions.title': 'Smart suggestions',
   'expenseSuggestions.loading': 'Analyzing this expense…',
   'expenseSuggestions.empty': 'No smart suggestions for this expense yet.',
   'expenseSuggestions.unavailable':
@@ -290,6 +290,9 @@ export const en = {
   'expenses.split.weighted': 'Weighted shares',
   'expenses.split.itemized': 'Itemized',
 
+  'categories.choose': 'Choose a category',
+  'categories.suggested': 'AI pick',
+  'categories.ai': 'AI',
   'categories.food_drink': 'Food & drink',
   'categories.groceries': 'Groceries',
   'categories.housing': 'Housing',
@@ -704,7 +707,7 @@ export const es: Record<TranslationKey, string> = {
   'expenses.form.saveChanges': 'Guardar cambios',
   'expenses.form.create': 'Crear gasto',
 
-  'expenseSuggestions.title': 'Sugerencias',
+  'expenseSuggestions.title': 'Sugerencias inteligentes',
   'expenseSuggestions.loading': 'Analizando este gasto…',
   'expenseSuggestions.empty': 'Aún no hay sugerencias inteligentes para este gasto.',
   'expenseSuggestions.unavailable':
@@ -767,6 +770,9 @@ export const es: Record<TranslationKey, string> = {
   'expenses.split.weighted': 'Partes ponderadas',
   'expenses.split.itemized': 'Detallado',
 
+  'categories.choose': 'Elige una categoría',
+  'categories.suggested': 'Sugerida por IA',
+  'categories.ai': 'IA',
   'categories.food_drink': 'Comida y bebida',
   'categories.groceries': 'Supermercado',
   'categories.housing': 'Vivienda',
